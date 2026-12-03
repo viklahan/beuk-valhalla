@@ -31,6 +31,7 @@ import {
 
 import { createSeededRng, FIXED_PUBLISHED_DATE } from './determinism';
 import { buildScriptAndNormalizationBlocks } from './scriptSpecimens';
+import { collapseManuscriptSpaces } from './spacing';
 
 export const BOOK_METADATA: BookMetadata = getLanguagePack('en').metadata;
 
@@ -1067,7 +1068,7 @@ export function buildManuscript(
   frontBlocks.push({
     type: 'ornament',
     id: 'fm-orn',
-    glyph: '❦   ❧   ❦',
+    glyph: '❦ ❧ ❦',
   });
 
   // 2. APPENDIX A
@@ -1409,7 +1410,7 @@ export function buildManuscript(
         blocks.push({
           type: 'ornament',
           id: `${bp.id}-orn-core-${beatIdx}`,
-          glyph: '❦   ❧   ❦',
+          glyph: '❦ ❧ ❦',
         });
       }
       const fnId = beatFnBuilders[beatIdx](beatIdx);
@@ -1738,7 +1739,7 @@ export function buildManuscript(
         blocks.push({
           type: 'ornament',
           id: `${bp.id}-sc-${sceneIdx}-orn`,
-          glyph: sceneIdx % 2 === 0 ? '❦   ❧   ❦' : '❧   ·   ❧',
+          glyph: sceneIdx % 2 === 0 ? '❦ ❧ ❦' : '❧ · ❧',
         });
       }
 
@@ -1958,6 +1959,9 @@ export function buildManuscript(
       }
     }
   }
+
+  // One space between words in every format and in the manifest's truth (src/engine/spacing.ts).
+  collapseManuscriptSpaces(sections, footnotes);
 
   for (const fn of footnotes) {
     anchorSectionMap[fn.id] = fn.chapterId;

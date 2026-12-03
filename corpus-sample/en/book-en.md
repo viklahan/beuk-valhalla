@@ -49,7 +49,7 @@ Volume I initiates The Meridian Dossier Trilogy on 14 October 1962 in Vienna Sta
 | **Inspector Emil Varga** | Rail Freight & Border Examiner · Active Customs & Rail Freight Inspector | **Graz → Basel → Gotthard. **Bruised right knuckles from prying open a jammed Gotthard baggage car latch (Ch. IX). Carried: Backwards-Numbered Freight Seal Ledger. | [`GRZ-02`](#ch-02) |
 
 
-<div align="center">❦   ❧   ❦</div>
+<div align="center">❦ ❧ ❦</div>
 
 
 
@@ -77,7 +77,7 @@ The ledger entry did not rely on instinct or hearsay; each conclusion had to ear
 Following the bindery audit, Marta Kováč reviewed the <span style="font-variant-caps:small-caps">Knowledge Matrix</span> governing which stations had received the revised frequency schedule. Only two clerks in Vienna, First District held keys to the cipher drawer, yet the intercepted courier dispatch carried an amendment issued twelve hours before the diplomatic pouch arrived.
 
 
-<div align="center">❦   ❧   ❦</div>
+<div align="center">❦ ❧ ❦</div>
 
 
 Outside the archive windows, dusk settled over the stone cornices of Vienna, First District. Henrik Lindholm packed the folding brass magnifier, two unused sealing-wax sticks, and the engraved 1938 bathymetric plate of the Upper Adriatic into the oilcloth portfolio, verifying every item against the handoff inventory before snapping the strap shut.[^fn-4]
@@ -184,7 +184,7 @@ The ledger entry did not rely on instinct or hearsay; each conclusion had to ear
 Following the bindery audit, Inspector Emil Varga reviewed the <span style="font-variant-caps:small-caps">Knowledge Matrix</span> governing which stations had received the revised frequency schedule. Only two clerks in Graz, Mur Valley Depot held keys to the cipher drawer, yet the intercepted courier dispatch carried an amendment issued twelve hours before the diplomatic pouch arrived.
 
 
-<div align="center">❦   ❧   ❦</div>
+<div align="center">❦ ❧ ❦</div>
 
 
 Outside the archive windows, dusk settled over the stone cornices of Graz, Mur Valley Depot. Henrik Lindholm packed the folding brass magnifier, two unused sealing-wax sticks, and a wax-sealed freight bill carrying two conflicting tare weights into the oilcloth portfolio, verifying every item against the handoff inventory before snapping the strap shut.[^fn-13]

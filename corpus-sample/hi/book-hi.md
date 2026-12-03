@@ -49,7 +49,7 @@ Volume I initiates The Meridian Dossier Trilogy on 14 October 1962 in Vienna Sta
 | **Inspector Emil Varga** | Rail Freight & Border Examiner · Active Customs & Rail Freight Inspector | **Graz → Basel → Gotthard. **Bruised right knuckles from prying open a jammed Gotthard baggage car latch (Ch. IX). Carried: Backwards-Numbered Freight Seal Ledger. | [`GRZ-02`](#ch-02) |
 
 
-<div align="center">❦   ❧   ❦</div>
+<div align="center">❦ ❧ ❦</div>
 
 
 
@@ -77,7 +77,7 @@ Marta Kováč ने पंजिका में केंद्र कोड `
 “हर नकली संस्करण कहीं न कहीं अपनी भाषा या टाइप-ढलाई में एक छोटा संकेत छोड़ जाता है,” Marta Kováč ने वियना, ऑस्ट्रिया की खिड़की से बाहर देखते हुए कहा और **वियना, ऑस्ट्रिया** पर अपनी लाल पेंसिल से घेरा बना दिया।
 
 
-<div align="center">❦   ❧   ❦</div>
+<div align="center">❦ ❧ ❦</div>
 
 
 शाम के छह बजे वियना, ऑस्ट्रिया की घड़ी बजने के साथ ही Henrik Lindholm ने ताम्र-प्लेट संख्या १४-ख (एड्रियाटिक मानचित्र १९३८) को दोहरी मोम की मुहर वाले लिफ़ाफ़े में सुरक्षित किया। प्रत्येक हस्तांतरण पर दो अधिकारियों के हस्ताक्षर और सटीक समय-मुहर अनिवार्य थी।[^fn-4]
@@ -193,7 +193,7 @@ Inspector Emil Varga ने पंजिका में केंद्र क�
 “हर नकली संस्करण कहीं न कहीं अपनी भाषा या टाइप-ढलाई में एक छोटा संकेत छोड़ जाता है,” Inspector Emil Varga ने ग्राज़, ऑस्ट्रिया की खिड़की से बाहर देखते हुए कहा और **ग्राज़, ऑस्ट्रिया** पर अपनी लाल पेंसिल से घेरा बना दिया।
 
 
-<div align="center">❦   ❧   ❦</div>
+<div align="center">❦ ❧ ❦</div>
 
 
 शाम के छह बजे ग्राज़, ऑस्ट्रिया की घड़ी बजने के साथ ही Henrik Lindholm ने पीतल का सील-छाप एवं संशोधित रेल रसीद संख्या ४०८ को दोहरी मोम की मुहर वाले लिफ़ाफ़े में सुरक्षित किया। प्रत्येक हस्तांतरण पर दो अधिकारियों के हस्ताक्षर और सटीक समय-मुहर अनिवार्य थी।[^fn-14]

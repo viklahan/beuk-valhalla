@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0.0",
-  "generatorVersion": "1.0.0",
+  "generatorVersion": "1.1.0",
   "seed": 42,
   "size": "small",
   "volumeNumber": 1,
@@ -594,17 +594,17 @@
     {
       "sectionId": "front-matter",
       "blockIndex": 5,
-      "glyph": "❦   ❧   ❦"
+      "glyph": "❦ ❧ ❦"
     },
     {
       "sectionId": "ch-01",
       "blockIndex": 7,
-      "glyph": "❦   ❧   ❦"
+      "glyph": "❦ ❧ ❦"
     },
     {
       "sectionId": "ch-02",
       "blockIndex": 7,
-      "glyph": "❦   ❧   ❦"
+      "glyph": "❦ ❧ ❦"
     }
   ],
   "emphasisRuns": [
@@ -2133,44 +2133,44 @@
     {
       "filename": "book-en.docx",
       "format": "docx",
-      "byteLength": 39068,
-      "sha256": "6de714813e181d0ce3275d4489eafbc5fc75c9fcd50e44b4a79bc2a2c98a2cf8"
+      "byteLength": 39063,
+      "sha256": "c64833025b81a9a3a463f800feafc38990b0db34547feac8b460a811f7c534ab"
     },
     {
       "filename": "book-en.epub",
       "format": "epub",
-      "byteLength": 41324,
-      "sha256": "08fa4fd193f57d8718ed452954c09e8354fda4f1c2322e11beb79f6550815aa0"
+      "byteLength": 41330,
+      "sha256": "20a0123faf7cd14c146b83d8b66840ece34d62fcb6810968fc9af018725d7346"
     },
     {
       "filename": "book-en.html",
       "format": "html",
-      "byteLength": 77854,
-      "sha256": "b6827d5bcb4fa40ad32731d4a61d72d09ab56a29656cf2f2e947a142de0be6e7"
+      "byteLength": 77865,
+      "sha256": "241cc40f6703c8da3e32d77820aaf9ab2426ce7e75cda5930d8cf0cd86e1d47e"
     },
     {
       "filename": "book-en.md",
       "format": "md",
-      "byteLength": 34876,
-      "sha256": "b34fbbd3b00e7878ec12768399089f85432c77cfeb8d3e2a21438b61600e47aa"
+      "byteLength": 34864,
+      "sha256": "ce4482bd1f38238359324d5899e1f44511c49349019df24ad48183d781f7480a"
     },
     {
       "filename": "book-en.odt",
       "format": "odt",
-      "byteLength": 32548,
-      "sha256": "d7561e7f4146120d09d85dbdabbb461a88c8bc428848698cb1f2eee8bd05feef"
+      "byteLength": 32552,
+      "sha256": "32d6bab3ec04c1dbeb70d2a1bccbea82a5716cd943a0fe301288ee223c42be55"
     },
     {
       "filename": "book-en.rtf",
       "format": "rtf",
-      "byteLength": 95751,
-      "sha256": "7939e437818a351504fd6476d128cc3b3c000385d519406ca962a4faa7000392"
+      "byteLength": 95735,
+      "sha256": "39647fa676524ae563034c5230c19aa03f2bf35ff039993dbf2312687a3eef66"
     },
     {
       "filename": "book-en.txt",
       "format": "txt",
-      "byteLength": 39212,
-      "sha256": "4c3f31906c2a34625f359de31506a02860257e0e38f25ef16de85c3d7e4cd823"
+      "byteLength": 39200,
+      "sha256": "586b60f691fd3f4e2811e09acf99a48780e0a881134aa6b26c166c21a577a869"
     },
     {
       "filename": "images/plate-05-meridian-seal-small.jpg",
