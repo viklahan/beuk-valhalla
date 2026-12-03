@@ -1,19 +1,17 @@
 #!/usr/bin/env node
+// The `valhalla` command: runs src/cli/index.ts through tsx's own CLI script with this same Node.
+// Spawning node directly (not node_modules/.bin/tsx.cmd) is what works on Windows: Node refuses to spawn a .cmd
+// without a shell (EINVAL), and a shell would re-parse the arguments.
 import { spawnSync } from 'node:child_process';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const repoRoot = path.resolve(__dirname, '..');
+const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const cliEntry = path.join(repoRoot, 'src', 'cli', 'index.ts');
-const tsxBin = path.join(
-  repoRoot,
-  'node_modules',
-  '.bin',
-  process.platform === 'win32' ? 'tsx.cmd' : 'tsx'
-);
+const tsxCli = createRequire(path.join(repoRoot, 'package.json')).resolve('tsx/cli');
 
-const result = spawnSync(tsxBin, [cliEntry, ...process.argv.slice(2)], {
+const result = spawnSync(process.execPath, [tsxCli, cliEntry, ...process.argv.slice(2)], {
   stdio: 'inherit',
   env: process.env,
 });

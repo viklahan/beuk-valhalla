@@ -49,7 +49,7 @@ Volume I initiates The Meridian Dossier Trilogy on 14 October 1962 in Vienna Sta
 | **Inspector Emil Varga** | Rail Freight & Border Examiner · Active Customs & Rail Freight Inspector | **Graz → Basel → Gotthard. **Bruised right knuckles from prying open a jammed Gotthard baggage car latch (Ch. IX). Carried: Backwards-Numbered Freight Seal Ledger. | [`GRZ-02`](#ch-02) |
 
 
-<div align="center">❦   ❧   ❦</div>
+<div align="center">❦ ❧ ❦</div>
 
 
 
@@ -77,7 +77,7 @@ Henrik Lindholmはウィーン第一区の楢材製図台に半透明の測量�
 製本監査の後、Marta Kováčは改訂周波数表を受領した拠点を示す知識マトリクスを再確認した。**ウィーン第一区**で暗号引き出しの鍵を所持する書記官は二名のみであり、改竄が地域印刷局の内部から発したことが確定した。
 
 
-<div align="center">❦   ❧   ❦</div>
+<div align="center">❦ ❧ ❦</div>
 
 
 ウィーン第一区の公文書館の窓外に夕闇が降りるころ、Henrik Lindholmは折りたたみ式真鍮ルーペ、未使用の封蝋二本、そして1938年製上部アドリア海深浅銅版原板を油布鞄に収め、引継目録と一点ずつ照合してから留め革を締めた。[^fn-4]
@@ -184,7 +184,7 @@ Henrik Lindholmはグラーツ・ムール渓谷操車場の楢材製図台に�
 製本監査の後、Inspector Emil Vargaは改訂周波数表を受領した拠点を示す知識マトリクスを再確認した。**グラーツ・ムール渓谷操車場**で暗号引き出しの鍵を所持する書記官は二名のみであり、改竄が地域印刷局の内部から発したことが確定した。
 
 
-<div align="center">❦   ❧   ❦</div>
+<div align="center">❦ ❧ ❦</div>
 
 
 グラーツ・ムール渓谷操車場の公文書館の窓外に夕闇が降りるころ、Henrik Lindholmは折りたたみ式真鍮ルーペ、未使用の封蝋二本、そして二つの矛盾した風袋重量が記された封蝋付貨物送り状を油布鞄に収め、引継目録と一点ずつ照合してから留め革を締めた。[^fn-13]

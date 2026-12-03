@@ -13,7 +13,7 @@ async function startServer(): Promise<void> {
   const host = (process.env.HOST || '127.0.0.1').trim();
   const parsedPort = Number(process.env.VALHALLA_PORT || '3000');
   const port = Number.isInteger(parsedPort) && parsedPort > 0 && parsedPort <= 65535 ? parsedPort : 3000;
-  const isProd = process.env.NODE_ENV === 'production';
+  const isProd = process.env.NODE_ENV === 'production' || process.argv.includes('--prod');
 
   const app = createApp();
 

@@ -51,7 +51,7 @@ Volume I initiates The Meridian Dossier Trilogy on 14 October 1962 in Vienna Sta
 | **Inspector Emil Varga** | Rail Freight & Border Examiner · Active Customs & Rail Freight Inspector | **Graz → Basel → Gotthard. **Bruised right knuckles from prying open a jammed Gotthard baggage car latch (Ch. IX). Carried: Backwards-Numbered Freight Seal Ledger. | [`GRZ-02`](#ch-02) |
 
 
-<div align="center">❦   ❧   ❦</div>
+<div align="center">❦ ❧ ❦</div>
 
 
 
@@ -79,7 +79,7 @@ Volume I initiates The Meridian Dossier Trilogy on 14 October 1962 in Vienna Sta
 عقب تدقيق التجليد راجعت Marta Kováč مصفوفة المعرفة التي تحدد المحطات المستلمة لجدول الترددات المعدّل. ولم يكن سوى موظفين اثنين في **فيينا، الحي الأول** يملكان مفتاح درج الشيفرات، مما أثبت أن التعديل صدر من داخل المكتب الإقليمي نفسه.
 
 
-<div align="center">❦   ❧   ❦</div>
+<div align="center">❦ ❧ ❦</div>
 
 
 خلف نوافذ الأرشيف في فيينا، الحي الأول هبط الشفق فوق الأفاريز الحجرية. حزم Henrik Lindholm العدسة النحاسية القابلة للطي وعودين من شمع الختم واللوح النحاسي المحفور عام 1938 لأعماق شمال الأدرياتيكي داخل الحافظة المشمعة بعد مطابقة كل قطعة مع جرد التسليم.[^fn-4]
@@ -195,7 +195,7 @@ $$
 عقب تدقيق التجليد راجعت Inspector Emil Varga مصفوفة المعرفة التي تحدد المحطات المستلمة لجدول الترددات المعدّل. ولم يكن سوى موظفين اثنين في **غراتس، مستودع وادي مور** يملكان مفتاح درج الشيفرات، مما أثبت أن التعديل صدر من داخل المكتب الإقليمي نفسه.
 
 
-<div align="center">❦   ❧   ❦</div>
+<div align="center">❦ ❧ ❦</div>
 
 
 خلف نوافذ الأرشيف في غراتس، مستودع وادي مور هبط الشفق فوق الأفاريز الحجرية. حزم Henrik Lindholm العدسة النحاسية القابلة للطي وعودين من شمع الختم وبوليصة شحن مختومة بالشمع تحمل وزنين فارغين متعارضين داخل الحافظة المشمعة بعد مطابقة كل قطعة مع جرد التسليم.[^fn-14]
