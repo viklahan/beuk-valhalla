@@ -1,0 +1,576 @@
+import JSZip from 'jszip';
+import {
+  ChapterSection,
+  ContentBlock,
+  GeometricPlate,
+  InlineRun,
+  ListItem,
+  ManuscriptDocument,
+  TableData,
+} from '../../types/manuscript';
+import { escapeXml, resolveTableGrid } from './tableGridHelper';
+
+function docxBookmarkName(raw: string): string {
+  return raw.replace(/[^A-Za-z0-9_]/g, '_').slice(0, 40);
+}
+
+function docxBookmarkXml(raw: string | undefined, state: { bkmk: number }): string {
+  if (!raw) return '';
+  state.bkmk += 1;
+  const id = state.bkmk;
+  return `<w:bookmarkStart w:id="${id}" w:name="${docxBookmarkName(raw)}"/><w:bookmarkEnd w:id="${id}"/>`;
+}
+
+function emitRunsDocx(runs: InlineRun[], doc: ManuscriptDocument, baseMono = false): string {
+  return runs
+    .map((run) => {
+      const rPr: string[] = [];
+      if (run.bold) rPr.push('<w:b/>');
+      if (run.italic) rPr.push('<w:i/>');
+      if (run.underline || run.xref) rPr.push('<w:u w:val="single"/>');
+      if (run.dottedUnderline) rPr.push('<w:u w:val="dotted"/>');
+      if (run.strike) rPr.push('<w:strike/>');
+      if (run.smallCaps) rPr.push('<w:smallCaps/>');
+      if (run.allCaps) rPr.push('<w:caps/>');
+      if (run.superscript) rPr.push('<w:vertAlign w:val="superscript"/>');
+      if (run.subscript) rPr.push('<w:vertAlign w:val="subscript"/>');
+      if (run.mono || baseMono) {
+        rPr.push('<w:rFonts w:ascii="Courier Prime" w:hAnsi="Courier Prime" w:cs="Courier Prime"/>');
+        rPr.push('<w:sz w:val="19"/>');
+      }
+      if (run.rtl) rPr.push('<w:rtl/>');
+      if (run.color === 'muted') rPr.push('<w:color w:val="52525B"/>');
+      else if (run.color === 'accent' || run.xref) rPr.push('<w:color w:val="1D4ED8"/>');
+      else if (run.color === 'crimson') rPr.push('<w:color w:val="B91C1C"/>');
+
+      const rPrXml = rPr.length > 0 ? `<w:rPr>${rPr.join('')}</w:rPr>` : '';
+      let out = '';
+      if (run.text) {
+        const runXml = `<w:r>${rPrXml}<w:t xml:space="preserve">${escapeXml(run.text)}</w:t></w:r>`;
+        if (run.xref) {
+          out += `<w:hyperlink w:anchor="${docxBookmarkName(run.xref.targetId)}">${runXml}</w:hyperlink>`;
+        } else {
+          out += runXml;
+        }
+      }
+      if (run.footnoteId && doc.footnoteMap[run.footnoteId]) {
+        const fnNum = doc.footnoteMap[run.footnoteId].number;
+        out += `<w:r><w:rPr><w:rStyle w:val="FootnoteReference"/><w:vertAlign w:val="superscript"/></w:rPr><w:footnoteReference w:id="${fnNum}"/></w:r>`;
+      }
+      return out;
+    })
+    .join('');
+}
+
+function emitListDocx(items: ListItem[], doc: ManuscriptDocument): string {
+  const out: string[] = [];
+  const walk = (nodes: ListItem[]) => {
+    for (const item of nodes) {
+      const bidi = doc.metadata.direction === 'rtl' ? '<w:bidi/>' : '';
+      out.push(
+        `<w:p><w:pPr>${bidi}<w:numPr><w:ilvl w:val="${item.level}"/><w:numId w:val="1"/></w:numPr><w:spacing w:after="80"/></w:pPr>${emitRunsDocx(item.runs, doc)}</w:p>`
+      );
+      if (item.children) walk(item.children);
+    }
+  };
+  walk(items);
+  return out.join('\n');
+}
+
+function emitTableDocx(table: TableData, doc: ManuscriptDocument): string {
+  const totalDxa = table.isNested ? 3200 : 9000;
+  const colWidths = table.columnWidthsPct.map((pct) => Math.round((pct / 100) * totalDxa));
+  const resolved = resolveTableGrid(table);
+
+  const gridCols = colWidths.map((w) => `<w:gridCol w:w="${w}"/>`).join('');
+  const borders =
+    '<w:tblBorders>' +
+    '<w:top w:val="single" w:sz="4" w:space="0" w:color="D4D4D8"/>' +
+    '<w:left w:val="single" w:sz="4" w:space="0" w:color="D4D4D8"/>' +
+    '<w:bottom w:val="single" w:sz="4" w:space="0" w:color="D4D4D8"/>' +
+    '<w:right w:val="single" w:sz="4" w:space="0" w:color="D4D4D8"/>' +
+    '<w:insideH w:val="single" w:sz="4" w:space="0" w:color="E4E4E7"/>' +
+    '<w:insideV w:val="single" w:sz="4" w:space="0" w:color="E4E4E7"/>' +
+    '</w:tblBorders>';
+
+  const rowsXml = resolved
+    .map((row) => {
+      const trPr: string[] = [];
+      if (row.isHeader) trPr.push('<w:tblHeader/>');
+      if (row.keepTogether) trPr.push('<w:cantSplit/>');
+
+      const cellsXml: string[] = [];
+      for (const slot of row.slots) {
+        if (slot.kind === 'hmerge-cont') continue;
+        if (slot.kind === 'vmerge-cont') {
+          const w = colWidths[slot.colIndex] || 1800;
+          cellsXml.push(
+            `<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/><w:vMerge/></w:tcPr><w:p/></w:tc>`
+          );
+          continue;
+        }
+
+        let cellW = 0;
+        for (let k = 0; k < slot.colSpan; k++) {
+          cellW += colWidths[slot.colIndex + k] || 1800;
+        }
+        const tcPr: string[] = [`<w:tcW w:w="${cellW}" w:type="dxa"/>`];
+        if (slot.colSpan > 1) tcPr.push(`<w:gridSpan w:val="${slot.colSpan}"/>`);
+        if (slot.rowSpan > 1) tcPr.push('<w:vMerge w:val="restart"/>');
+        if (slot.cell.shaded) tcPr.push('<w:shd w:val="clear" w:color="auto" w:fill="F1F1EE"/>');
+
+        const jc =
+          slot.cell.align === 'right'
+            ? '<w:jc w:val="right"/>'
+            : slot.cell.align === 'center'
+            ? '<w:jc w:val="center"/>'
+            : '';
+
+        const bidi = doc.metadata.direction === 'rtl' ? '<w:bidi/>' : '';
+        const mainP = `<w:p><w:pPr>${bidi}${jc}<w:spacing w:before="40" w:after="40"/></w:pPr>${emitRunsDocx(slot.cell.runs, doc)}</w:p>`;
+        const nestedXml = slot.cell.nestedTable
+          ? emitTableDocx(slot.cell.nestedTable, doc) + '<w:p/>'
+          : '';
+
+        cellsXml.push(`<w:tc><w:tcPr>${tcPr.join('')}</w:tcPr>${mainP}${nestedXml}</w:tc>`);
+      }
+
+      return `<w:tr>${trPr.length ? `<w:trPr>${trPr.join('')}</w:trPr>` : ''}${cellsXml.join('')}</w:tr>`;
+    })
+    .join('\n');
+
+  const bidi = doc.metadata.direction === 'rtl' ? '<w:bidi/>' : '';
+  const bidiVisual = doc.metadata.direction === 'rtl' ? '<w:bidiVisual/>' : '';
+  const captionXml = table.isNested
+    ? ''
+    : `<w:p><w:pPr>${bidi}<w:keepNext/><w:spacing w:before="200" w:after="80"/></w:pPr><w:r><w:rPr><w:b/><w:sz w:val="19"/></w:rPr><w:t>${escapeXml(table.caption)}</w:t></w:r></w:p>\n`;
+
+  return `${captionXml}<w:tbl><w:tblPr>${bidiVisual}<w:tblW w:w="${totalDxa}" w:type="dxa"/>${borders}</w:tblPr><w:tblGrid>${gridCols}</w:tblGrid>${rowsXml}</w:tbl>`;
+}
+
+function emitPlateDocx(
+  plate: GeometricPlate,
+  relId: string,
+  figureNumber: string,
+  caption: string,
+  drawingCounter: number,
+  bookmarkXml: string
+): string {
+  // 1 pixel at 96 DPI = 9525 EMUs; cap width at ~5.6 inches (5120000 EMUs) or 2.2 in for inline spot
+  const maxCx = plate.inlineSpot ? 2000000 : 5120000;
+  const rawCx = plate.width * 9525;
+  const scale = rawCx > maxCx ? maxCx / rawCx : 1;
+  const cx = Math.round(rawCx * scale);
+  const cy = Math.round(plate.height * 9525 * scale);
+
+  return [
+    `<w:p><w:pPr><w:jc w:val="center"/><w:keepNext/><w:spacing w:before="200" w:after="80"/></w:pPr>${bookmarkXml}`,
+    `<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0">`,
+    `<wp:extent cx="${cx}" cy="${cy}"/>`,
+    `<wp:docPr id="${drawingCounter}" name="${escapeXml(plate.title)}" descr="${escapeXml(plate.alt)}"/>`,
+    `<a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">`,
+    `<a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">`,
+    `<pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture">`,
+    `<pic:nvPicPr><pic:cNvPr id="${drawingCounter}" name="${escapeXml(plate.filename)}"/><pic:cNvPicPr/></pic:nvPicPr>`,
+    `<pic:blipFill><a:blip r:embed="${relId}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>`,
+    `<pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr>`,
+    `</pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`,
+    `<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:after="200"/></w:pPr><w:r><w:rPr><w:b/><w:sz w:val="18"/><w:color w:val="52525B"/></w:rPr><w:t xml:space="preserve">${escapeXml(figureNumber)} — </w:t></w:r><w:r><w:rPr><w:sz w:val="18"/><w:color w:val="52525B"/></w:rPr><w:t>${escapeXml(caption)}</w:t></w:r></w:p>`,
+  ].join('');
+}
+
+function emitBlockDocx(
+  block: ContentBlock,
+  doc: ManuscriptDocument,
+  plateRelMap: Record<string, string>,
+  drawingState: { count: number; bkmk: number }
+): string {
+  const bidi = doc.metadata.direction === 'rtl' ? '<w:bidi/>' : '';
+  switch (block.type) {
+    case 'dropcap-paragraph': {
+      const firstChar = block.leadIn.charAt(0);
+      const restLead = block.leadIn.slice(1);
+      return (
+        `<w:p><w:pPr>${bidi}<w:widowControl/><w:spacing w:after="140" w:line="330" w:lineRule="auto"/></w:pPr>` +
+        `<w:r><w:rPr><w:b/><w:sz w:val="44"/><w:color w:val="1D4ED8"/></w:rPr><w:t>${escapeXml(firstChar)}</w:t></w:r>` +
+        `<w:r><w:rPr><w:smallCaps/><w:b/></w:rPr><w:t xml:space="preserve">${escapeXml(restLead)}</w:t></w:r>` +
+        `${emitRunsDocx(block.runs, doc)}</w:p>`
+      );
+    }
+    case 'paragraph': {
+      const ind = block.indent ? '<w:ind w:firstLine="360"/>' : '';
+      return `<w:p><w:pPr>${bidi}<w:widowControl/>${ind}<w:spacing w:after="120" w:line="330" w:lineRule="auto"/></w:pPr>${emitRunsDocx(block.runs, doc)}</w:p>`;
+    }
+    case 'subheading':
+      return `<w:p><w:pPr>${bidi}<w:pStyle w:val="Heading2"/><w:keepNext/><w:spacing w:before="240" w:after="100"/></w:pPr><w:r><w:t>${escapeXml(block.text)}</w:t></w:r></w:p>`;
+    case 'field-report': {
+      const shd = '<w:shd w:val="clear" w:color="auto" w:fill="F8F8F6"/>';
+      const ind = '<w:ind w:left="240" w:right="240"/>';
+      const header = `<w:p><w:pPr>${shd}${ind}<w:keepNext/><w:spacing w:before="180" w:after="60"/></w:pPr><w:r><w:rPr><w:b/><w:color w:val="1D4ED8"/><w:rFonts w:ascii="Courier Prime" w:hAnsi="Courier Prime"/><w:sz w:val="18"/></w:rPr><w:t>${escapeXml(`${block.classification} | ${block.referenceCode} | ${block.station}`)}</w:t></w:r></w:p>`;
+      const lines = block.lines
+        .map(
+          (line, idx) =>
+            `<w:p><w:pPr>${shd}${ind}<w:spacing w:after="${idx === block.lines.length - 1 ? 180 : 40}"/></w:pPr>${emitRunsDocx(line, doc, true)}</w:p>`
+        )
+        .join('\n');
+      return `${header}\n${lines}`;
+    }
+    case 'letter': {
+      const ind = '<w:ind w:left="480" w:right="480"/>';
+      return [
+        `<w:p><w:pPr>${bidi}${ind}<w:jc w:val="right"/><w:spacing w:before="180" w:after="80"/></w:pPr><w:r><w:rPr><w:i/></w:rPr><w:t>${escapeXml(block.dateline)}</w:t></w:r></w:p>`,
+        `<w:p><w:pPr>${bidi}${ind}<w:spacing w:after="80"/></w:pPr><w:r><w:rPr><w:i/></w:rPr><w:t>${escapeXml(block.salutation)}</w:t></w:r></w:p>`,
+        ...block.paragraphs.map(
+          (p) => `<w:p><w:pPr>${bidi}${ind}<w:ind w:firstLine="240"/><w:spacing w:after="100"/></w:pPr>${emitRunsDocx(p, doc)}</w:p>`
+        ),
+        `<w:p><w:pPr>${bidi}${ind}<w:spacing w:before="60" w:after="40"/></w:pPr><w:r><w:rPr><w:i/></w:rPr><w:t>${escapeXml(block.signoff)}</w:t></w:r></w:p>`,
+        `<w:p><w:pPr>${bidi}${ind}<w:spacing w:after="200"/></w:pPr><w:r><w:rPr><w:b/><w:i/></w:rPr><w:t>${escapeXml(block.signature)}</w:t></w:r></w:p>`,
+      ].join('\n');
+    }
+    case 'blockquote': {
+      const parts = [
+        `<w:p><w:pPr>${bidi}<w:ind w:left="540" w:right="540"/><w:spacing w:before="140" w:after="60"/></w:pPr><w:r><w:rPr><w:i/><w:color w:val="52525B"/></w:rPr><w:t>${escapeXml(block.runs.map((r) => r.text).join(''))}</w:t></w:r></w:p>`,
+      ];
+      if (block.attribution) {
+        parts.push(
+          `<w:p><w:pPr>${bidi}<w:ind w:left="540" w:right="540"/><w:jc w:val="right"/><w:spacing w:after="160"/></w:pPr><w:r><w:rPr><w:sz w:val="18"/><w:color w:val="52525B"/></w:rPr><w:t>${escapeXml(block.attribution)}</w:t></w:r></w:p>`
+        );
+      }
+      return parts.join('\n');
+    }
+    case 'list': {
+      const head = block.title
+        ? `<w:p><w:pPr>${bidi}<w:keepNext/><w:spacing w:before="160" w:after="60"/></w:pPr><w:r><w:rPr><w:b/><w:sz w:val="20"/></w:rPr><w:t>${escapeXml(block.title)}</w:t></w:r></w:p>\n`
+        : '';
+      return head + emitListDocx(block.items, doc);
+    }
+    case 'table':
+      return (
+        `<w:p><w:pPr><w:spacing w:before="0" w:after="0"/></w:pPr>${docxBookmarkXml(block.table.anchorId || block.table.id, drawingState)}</w:p>\n` +
+        emitTableDocx(block.table, doc)
+      );
+    case 'plate': {
+      const plate = doc.plateMap[block.plateId];
+      const relId = plateRelMap[block.plateId];
+      if (!plate || !relId) return '';
+      drawingState.count += 1;
+      return emitPlateDocx(
+        plate,
+        relId,
+        block.figureNumber,
+        block.caption,
+        drawingState.count,
+        docxBookmarkXml(block.anchorId || block.id, drawingState)
+      );
+    }
+    case 'equation': {
+      const bkmk = docxBookmarkXml(block.anchorId, drawingState);
+      const parts = [
+        `<w:p><w:pPr><w:keepNext/><w:spacing w:before="180" w:after="40"/></w:pPr>${bkmk}<w:r><w:rPr><w:b/><w:sz w:val="18"/><w:color w:val="1D4ED8"/></w:rPr><w:t>${escapeXml(block.title)}</w:t></w:r></w:p>`,
+        `<w:p><w:pPr><w:shd w:val="clear" w:color="auto" w:fill="F8F8F6"/><w:jc w:val="center"/><w:spacing w:before="60" w:after="60"/></w:pPr>` +
+          `<m:oMathPara><m:oMath><m:r><m:t xml:space="preserve">${escapeXml(block.unicodeDisplay)}</m:t></m:r></m:oMath></m:oMathPara>` +
+          `<w:r><w:rPr><w:b/><w:color w:val="1D4ED8"/><w:sz w:val="19"/></w:rPr><w:t xml:space="preserve">   ${escapeXml(block.numberLabel)}</w:t></w:r></w:p>`,
+      ];
+      if (block.notes) {
+        parts.push(
+          `<w:p><w:pPr><w:spacing w:after="160"/></w:pPr><w:r><w:rPr><w:i/><w:sz w:val="17"/><w:color w:val="52525B"/></w:rPr><w:t>${escapeXml(block.notes)}</w:t></w:r></w:p>`
+        );
+      }
+      return parts.join('\n');
+    }
+    case 'bibliography-entry': {
+      const bkmk = docxBookmarkXml(block.anchorId, drawingState);
+      return (
+        `<w:p><w:pPr><w:ind w:left="480" w:hanging="480"/><w:spacing w:after="100"/></w:pPr>${bkmk}` +
+        `<w:r><w:rPr><w:b/><w:color w:val="1D4ED8"/><w:rFonts w:ascii="Courier Prime" w:hAnsi="Courier Prime"/><w:sz w:val="18"/></w:rPr><w:t xml:space="preserve">${escapeXml(block.citeKey)} </w:t></w:r>` +
+        `<w:r><w:t xml:space="preserve">${escapeXml(`${block.authors} (${block.year}). `)}</w:t></w:r>` +
+        `<w:r><w:rPr><w:i/></w:rPr><w:t xml:space="preserve">${escapeXml(block.title)} </w:t></w:r>` +
+        `<w:r><w:t xml:space="preserve">${escapeXml(block.publication)} </w:t></w:r>` +
+        `<w:r><w:rPr><w:color w:val="52525B"/><w:rFonts w:ascii="Courier Prime" w:hAnsi="Courier Prime"/><w:sz w:val="17"/></w:rPr><w:t>${escapeXml(block.identifier)}</w:t></w:r></w:p>`
+      );
+    }
+    case 'index-group': {
+      const out: string[] = [
+        `<w:p><w:pPr><w:keepNext/><w:pBdr><w:bottom w:val="single" w:sz="4" w:space="4" w:color="D4D4D8"/></w:pBdr><w:spacing w:before="180" w:after="60"/></w:pPr><w:r><w:rPr><w:b/><w:color w:val="1D4ED8"/><w:sz w:val="22"/></w:rPr><w:t>${escapeXml(block.letter)}</w:t></w:r></w:p>`,
+      ];
+      for (const entry of block.entries) {
+        const locsXml = entry.locators
+          .map(
+            (loc) =>
+              `<w:hyperlink w:anchor="${docxBookmarkName(loc.targetId)}"><w:r><w:rPr><w:color w:val="1D4ED8"/><w:u w:val="single"/><w:sz w:val="19"/></w:rPr><w:t>${escapeXml(loc.label)}</w:t></w:r></w:hyperlink>`
+          )
+          .join(`<w:r><w:t xml:space="preserve">, </w:t></w:r>`);
+        out.push(
+          `<w:p><w:pPr><w:ind w:left="320" w:hanging="320"/><w:spacing w:after="50"/></w:pPr><w:r><w:rPr><w:b/><w:sz w:val="19"/></w:rPr><w:t xml:space="preserve">${escapeXml(entry.term)}, </w:t></w:r>${locsXml}${entry.seeAlso ? `<w:r><w:rPr><w:i/><w:color w:val="52525B"/></w:rPr><w:t xml:space="preserve"> (${escapeXml(entry.seeAlso)})</w:t></w:r>` : ''}</w:p>`
+        );
+        if (entry.subentries) {
+          for (const sub of entry.subentries) {
+            const subXml = sub.locators
+              .map(
+                (loc) =>
+                  `<w:hyperlink w:anchor="${docxBookmarkName(loc.targetId)}"><w:r><w:rPr><w:color w:val="1D4ED8"/><w:u w:val="single"/><w:sz w:val="18"/></w:rPr><w:t>${escapeXml(loc.label)}</w:t></w:r></w:hyperlink>`
+              )
+              .join(`<w:r><w:t xml:space="preserve">, </w:t></w:r>`);
+            out.push(
+              `<w:p><w:pPr><w:ind w:left="560" w:hanging="200"/><w:spacing w:after="40"/></w:pPr><w:r><w:rPr><w:sz w:val="18"/></w:rPr><w:t xml:space="preserve">— ${escapeXml(sub.term)}, </w:t></w:r>${subXml}</w:p>`
+            );
+          }
+        }
+      }
+      return out.join('\n');
+    }
+    case 'ornament':
+      return `<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="180" w:after="180"/></w:pPr><w:r><w:rPr><w:sz w:val="24"/><w:color w:val="52525B"/></w:rPr><w:t>${escapeXml(block.glyph)}</w:t></w:r></w:p>`;
+    case 'unicode-specimen':
+      return [
+        `<w:p><w:pPr><w:ind w:left="240" w:right="240"/><w:keepNext/><w:spacing w:before="160" w:after="40"/></w:pPr>${docxBookmarkXml(block.id, drawingState)}<w:r><w:rPr><w:b/><w:color w:val="1D4ED8"/><w:sz w:val="19"/></w:rPr><w:t>${escapeXml(`${block.title} (${block.scriptLabel})`)}</w:t></w:r></w:p>`,
+        `<w:p><w:pPr><w:ind w:left="240" w:right="240"/><w:spacing w:after="60"/></w:pPr>${emitRunsDocx(block.runs, doc)}</w:p>`,
+        `<w:p><w:pPr><w:ind w:left="240" w:right="240"/><w:spacing w:after="160"/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:color w:val="52525B"/></w:rPr><w:t>${escapeXml(block.notes)}</w:t></w:r></w:p>`,
+      ].join('\n');
+  }
+}
+
+function emitSectionDocxXml(
+  section: ChapterSection,
+  idx: number,
+  doc: ManuscriptDocument,
+  plateRelMap: Record<string, string>,
+  drawingState: { count: number; bkmk: number }
+): string {
+  const parts: string[] = [];
+  const bidi = doc.metadata.direction === 'rtl' ? '<w:bidi/>' : '';
+  if (idx === 0) {
+    parts.push(
+      `<w:p><w:pPr>${bidi}<w:jc w:val="center"/><w:spacing w:before="480" w:after="120"/></w:pPr><w:r><w:rPr><w:sz w:val="18"/><w:color w:val="1D4ED8"/></w:rPr><w:t>${escapeXml(doc.metadata.series.toUpperCase())}</w:t></w:r></w:p>`,
+      `<w:p><w:pPr>${bidi}<w:jc w:val="center"/><w:spacing w:after="120"/></w:pPr><w:r><w:rPr><w:b/><w:sz w:val="56"/></w:rPr><w:t>${escapeXml(doc.metadata.title)}</w:t></w:r></w:p>`,
+      `<w:p><w:pPr>${bidi}<w:jc w:val="center"/><w:spacing w:after="240"/></w:pPr><w:r><w:rPr><w:i/><w:sz w:val="26"/><w:color w:val="52525B"/></w:rPr><w:t>${escapeXml(doc.metadata.subtitle)}</w:t></w:r></w:p>`,
+      `<w:p><w:pPr>${bidi}<w:jc w:val="center"/><w:spacing w:after="360"/></w:pPr><w:r><w:rPr><w:sz w:val="20"/></w:rPr><w:t>${escapeXml(`${doc.metadata.author} · ${doc.metadata.imprint} · ISBN ${doc.metadata.isbn}`)}</w:t></w:r></w:p>`,
+      `<w:p><w:r><w:br w:type="page"/></w:r></w:p>`
+    );
+  } else {
+    parts.push(`<w:p><w:r><w:br w:type="page"/></w:r></w:p>`);
+  }
+
+  parts.push(
+    `<w:p><w:pPr>${bidi}<w:keepNext/><w:spacing w:before="200" w:after="40"/></w:pPr>${docxBookmarkXml(section.id, drawingState)}<w:r><w:rPr><w:smallCaps/><w:color w:val="1D4ED8"/><w:sz w:val="19"/></w:rPr><w:t>${escapeXml(section.numberLabel)}</w:t></w:r></w:p>`,
+    `<w:p><w:pPr>${bidi}<w:pStyle w:val="Heading1"/><w:keepNext/><w:spacing w:after="80"/></w:pPr><w:r><w:t>${escapeXml(section.title)}</w:t></w:r></w:p>`,
+    `<w:p><w:pPr>${bidi}<w:pBdr><w:bottom w:val="single" w:sz="4" w:space="6" w:color="D4D4D8"/></w:pBdr><w:spacing w:after="240"/></w:pPr><w:r><w:rPr><w:sz w:val="18"/><w:color w:val="52525B"/></w:rPr><w:t>${escapeXml(`${section.dateline} — ${section.location}`)}</w:t></w:r></w:p>`
+  );
+
+  for (const b of section.blocks) {
+    parts.push(emitBlockDocx(b, doc, plateRelMap, drawingState));
+  }
+  return parts.join('\n');
+}
+
+export function emitChapterDocxXmlPreview(section: ChapterSection, doc: ManuscriptDocument): string {
+  const plateRelMap: Record<string, string> = {};
+  doc.plates.forEach((p, idx) => {
+    plateRelMap[p.id] = `rIdImg${idx + 1}`;
+  });
+  const idx = doc.sections.findIndex((s) => s.id === section.id);
+  const body = emitSectionDocxXml(section, idx === -1 ? 1 : idx, doc, plateRelMap, { count: 0, bkmk: 0 });
+  return [
+    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>`,
+    `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing">`,
+    `  <!-- word/document.xml preview for ${escapeXml(section.numberLabel)} (${section.wordCount.toLocaleString()} words) -->`,
+    `  <w:body>`,
+    body,
+    `  </w:body>`,
+    `</w:document>`,
+  ].join('\n');
+}
+
+export async function emitFullDocxBlob(doc: ManuscriptDocument): Promise<Uint8Array> {
+  const zip = new JSZip();
+
+  const plateRelMap: Record<string, string> = {};
+  const imageRels: string[] = [];
+  doc.plates.forEach((plate, idx) => {
+    const rId = `rIdImg${idx + 1}`;
+    plateRelMap[plate.id] = rId;
+    zip.file(`word/media/${plate.filename}`, plate.pngBytes);
+    imageRels.push(
+      `<Relationship Id="${rId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/${plate.filename}"/>`
+    );
+  });
+
+  // [Content_Types].xml
+  zip.file(
+    '[Content_Types].xml',
+    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+  <Default Extension="xml" ContentType="application/xml"/>
+  <Default Extension="png" ContentType="image/png"/>
+  <Default Extension="jpg" ContentType="image/jpeg"/>
+  <Default Extension="jpeg" ContentType="image/jpeg"/>
+  <Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>
+  <Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>
+  <Override PartName="/word/numbering.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.numbering+xml"/>
+  <Override PartName="/word/footnotes.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footnotes+xml"/>
+  <Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/>
+  <Override PartName="/word/header2.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/>
+  <Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/>
+  <Override PartName="/word/settings.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml"/>
+  <Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>
+</Types>`
+  );
+
+  // _rels/.rels
+  zip.file(
+    '_rels/.rels',
+    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>
+  <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/>
+</Relationships>`
+  );
+
+  const bidi = doc.metadata.direction === 'rtl' ? '<w:bidi/>' : '';
+  const bcp47 = escapeXml(doc.metadata.language);
+
+  // docProps/core.xml
+  zip.file(
+    'docProps/core.xml',
+    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/">
+  <dc:title>${escapeXml(doc.metadata.title)}</dc:title>
+  <dc:creator>${escapeXml(doc.metadata.author)}</dc:creator>
+  <dc:subject>${escapeXml(doc.metadata.subtitle)}</dc:subject>
+  <dc:language>${bcp47}</dc:language>
+  <dc:description>Beuk - Valhalla Multi-Format Stress-Test Manuscript (${doc.stats.totalWords.toLocaleString()} words)</dc:description>
+</cp:coreProperties>`
+  );
+
+  // word/_rels/document.xml.rels
+  zip.file(
+    'word/_rels/document.xml.rels',
+    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rIdStyles" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
+  <Relationship Id="rIdNumbering" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/numbering" Target="numbering.xml"/>
+  <Relationship Id="rIdFootnotes" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footnotes" Target="footnotes.xml"/>
+  <Relationship Id="rIdSettings" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/settings" Target="settings.xml"/>
+  <Relationship Id="rIdHdrOdd" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header1.xml"/>
+  <Relationship Id="rIdHdrEven" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header2.xml"/>
+  <Relationship Id="rIdFtr" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/>
+  ${imageRels.join('\n  ')}
+</Relationships>`
+  );
+
+  // word/settings.xml
+  zip.file(
+    'word/settings.xml',
+    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:settings xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  ${doc.config.includeRunningHeaders ? '<w:evenAndOddHeaders/>' : ''}
+  <w:defaultTabStop w:val="720"/>
+</w:settings>`
+  );
+
+  // word/styles.xml
+  zip.file(
+    'word/styles.xml',
+    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  <w:docDefaults>
+    <w:rPrDefault><w:rPr><w:rFonts w:ascii="EB Garamond" w:hAnsi="EB Garamond" w:cs="EB Garamond"/><w:sz w:val="22"/><w:color w:val="18181B"/><w:lang w:val="${bcp47}" w:eastAsia="${bcp47}" w:bidi="${bcp47}"/></w:rPr></w:rPrDefault>
+    <w:pPrDefault><w:pPr>${bidi}<w:spacing w:after="120" w:line="330" w:lineRule="auto"/></w:pPr></w:pPrDefault>
+  </w:docDefaults>
+  <w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style>
+  <w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:rPr><w:b/><w:sz w:val="38"/><w:color w:val="18181B"/></w:rPr></w:style>
+  <w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/><w:basedOn w:val="Normal"/><w:rPr><w:rFonts w:ascii="Plus Jakarta Sans" w:hAnsi="Plus Jakarta Sans"/><w:b/><w:sz w:val="26"/><w:color w:val="18181B"/></w:rPr></w:style>
+  <w:style w:type="character" w:styleId="FootnoteReference"><w:name w:val="footnote reference"/><w:rPr><w:vertAlign w:val="superscript"/><w:sz w:val="18"/><w:color w:val="1D4ED8"/></w:rPr></w:style>
+  <w:style w:type="paragraph" w:styleId="FootnoteText"><w:name w:val="footnote text"/><w:basedOn w:val="Normal"/><w:rPr><w:sz w:val="18"/></w:rPr></w:style>
+</w:styles>`
+  );
+
+  // word/numbering.xml (4-level custom Unicode bullets: ◆ ◇ ❧ ▸)
+  zip.file(
+    'word/numbering.xml',
+    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:numbering xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  <w:abstractNum w:abstractNumId="0">
+    <w:multiLevelType w:val="hybridMultilevel"/>
+    <w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="bullet"/><w:lvlText w:val="◆"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="480" w:hanging="260"/></w:pPr></w:lvl>
+    <w:lvl w:ilvl="1"><w:start w:val="1"/><w:numFmt w:val="bullet"/><w:lvlText w:val="◇"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="840" w:hanging="260"/></w:pPr></w:lvl>
+    <w:lvl w:ilvl="2"><w:start w:val="1"/><w:numFmt w:val="bullet"/><w:lvlText w:val="❧"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="1200" w:hanging="260"/></w:pPr></w:lvl>
+    <w:lvl w:ilvl="3"><w:start w:val="1"/><w:numFmt w:val="bullet"/><w:lvlText w:val="▸"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="1560" w:hanging="260"/></w:pPr></w:lvl>
+  </w:abstractNum>
+  <w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num>
+</w:numbering>`
+  );
+
+  // word/header1.xml (recto) & word/header2.xml (verso) & word/footer1.xml
+  zip.file(
+    'word/header1.xml',
+    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:hdr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  <w:p><w:pPr><w:jc w:val="right"/></w:pPr><w:r><w:rPr><w:i/><w:sz w:val="17"/><w:color w:val="52525B"/></w:rPr><w:t>${escapeXml(doc.metadata.title)} — Recto Running Folio</w:t></w:r></w:p>
+</w:hdr>`
+  );
+  zip.file(
+    'word/header2.xml',
+    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:hdr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  <w:p><w:pPr><w:jc w:val="left"/></w:pPr><w:r><w:rPr><w:smallCaps/><w:sz w:val="17"/><w:color w:val="52525B"/></w:rPr><w:t>${escapeXml(doc.metadata.series)}</w:t></w:r></w:p>
+</w:hdr>`
+  );
+  zip.file(
+    'word/footer1.xml',
+    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  <w:p><w:pPr><w:jc w:val="center"/></w:pPr>
+    <w:r><w:rPr><w:sz w:val="17"/><w:color w:val="52525B"/></w:rPr><w:fldChar w:fldCharType="begin"/></w:r>
+    <w:r><w:instrText xml:space="preserve"> PAGE </w:instrText></w:r>
+    <w:r><w:fldChar w:fldCharType="end"/></w:r>
+    <w:r><w:rPr><w:sz w:val="17"/><w:color w:val="52525B"/></w:rPr><w:t xml:space="preserve"> / </w:t></w:r>
+    <w:r><w:fldChar w:fldCharType="begin"/></w:r>
+    <w:r><w:instrText xml:space="preserve"> NUMPAGES </w:instrText></w:r>
+    <w:r><w:fldChar w:fldCharType="end"/></w:r>
+  </w:p>
+</w:ftr>`
+  );
+
+  // word/footnotes.xml
+  const fnXmlItems = doc.footnotes
+    .map(
+      (fn) =>
+        `<w:footnote w:id="${fn.number}"><w:p><w:pPr>${bidi}<w:pStyle w:val="FootnoteText"/></w:pPr><w:r><w:rPr><w:rStyle w:val="FootnoteReference"/></w:rPr><w:footnoteRef/></w:r><w:r><w:t xml:space="preserve"> </w:t></w:r>${emitRunsDocx(fn.runs, doc)}</w:p></w:footnote>`
+    )
+    .join('\n');
+
+  zip.file(
+    'word/footnotes.xml',
+    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:footnotes xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  <w:footnote w:type="separator" w:id="-1"><w:p><w:r><w:separator/></w:r></w:p></w:footnote>
+  <w:footnote w:type="continuationSeparator" w:id="0"><w:p><w:r><w:continuationSeparator/></w:r></w:p></w:footnote>
+  ${fnXmlItems}
+</w:footnotes>`
+  );
+
+  // word/document.xml
+  const drawingState = { count: 0, bkmk: 0 };
+  const bodySections = doc.sections
+    .map((sec, idx) => emitSectionDocxXml(sec, idx, doc, plateRelMap, drawingState))
+    .join('\n');
+
+  const sectPr = doc.config.includeRunningHeaders
+    ? `<w:sectPr>${bidi}<w:headerReference w:type="default" r:id="rIdHdrOdd"/><w:headerReference w:type="even" r:id="rIdHdrEven"/><w:footerReference w:type="default" r:id="rIdFtr"/><w:footerReference w:type="even" r:id="rIdFtr"/><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="720" w:footer="720"/><w:titlePg/></w:sectPr>`
+    : `<w:sectPr>${bidi}<w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440"/></w:sectPr>`;
+
+  zip.file(
+    'word/document.xml',
+    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing">
+  <w:body>
+${bodySections}
+${sectPr}
+  </w:body>
+</w:document>`
+  );
+
+  return zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE', compressionOptions: { level: 6 } });
+}

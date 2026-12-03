@@ -1,0 +1,6 @@
+{
+  "name": "Beuk Stress Tester",
+  "description": "Multi-format 50,000+ word RTF-to-EPUB torture-test manuscript generator and cross-format verification studio exporting a single zipped bundle (.docx, .txt, .md, .rtf, .odt, .html, and reference .epub).",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
