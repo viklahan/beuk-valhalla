@@ -1,0 +1,11 @@
+# Text files are LF in the repo and in every checkout, so a Windows checkout builds and hashes the same as Linux CI.
+* text=auto eol=lf
+
+# The sample corpus is checked byte for byte against corpus-sample/SHA256SUMS: git must never convert a byte of it.
+corpus-sample/** -text
+
+*.docx binary
+*.odt binary
+*.epub binary
+*.jpg binary
+*.png binary

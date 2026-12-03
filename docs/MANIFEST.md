@@ -63,8 +63,8 @@ Documents explicit Unicode normalization pairs included in Appendix B so importe
 | --- | --- | --- |
 | `sections` | `number` | Number of entries in `sections[]`. |
 | `paragraphs` | `number` | Sum of `section.counts.paragraphs` across all sections. |
-| `words` | `number` | Sum of `section.counts.words` (counted with UAX #29 `Intl.Segmenter` word segmentation). |
-| `characters` | `number` | Sum of `section.counts.characters` (Unicode code points in `canonicalPlainText`, excluding paragraph newline separators). |
+| `words` | `number` | Sum of `section.counts.words` **plus the words of every `footnotes[].text`** (both counted with UAX #29 `Intl.Segmenter` word segmentation in the book's `bcp47`). To compare body text alone, sum `sections[].counts.words`. |
+| `characters` | `number` | Sum of `section.counts.characters` **plus the characters of every `footnotes[].text`** (Unicode code points, excluding paragraph newline separators). To compare body text alone, sum `sections[].counts.characters`. |
 | `footnotes` | `number` | Total number of footnotes in `footnotes[]`. |
 | `tables` | `number` | Total number of top-level tables in `tables[]`. |
 | `nestedTables` | `number` | Total number of nested tables across all `tables[].nestedTables`. |
