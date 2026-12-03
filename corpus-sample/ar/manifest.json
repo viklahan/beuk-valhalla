@@ -1,0 +1,2240 @@
+{
+  "schemaVersion": "1.0.0",
+  "generatorVersion": "1.0.0",
+  "seed": 42,
+  "size": "small",
+  "volumeNumber": 1,
+  "title": "سِجلّ خطّ الزوال",
+  "isbn": "978-1-96204-811-4",
+  "isFictionalIsbn": true,
+  "contentOrigin": "machine-generated-test-corpus",
+  "languages": [
+    "ar"
+  ],
+  "bcp47": "ar-SA",
+  "scripts": [
+    "Arabic",
+    "Hebrew",
+    "Latin"
+  ],
+  "direction": "rtl",
+  "normalizationSpecimens": [
+    {
+      "id": "norm-nfc-nfd-01",
+      "sectionId": "app-b",
+      "blockId": "app-b-unicode-norm",
+      "nfcText": "café naïve résumé Łódź",
+      "nfcCodePoints": [
+        "U+0063",
+        "U+0061",
+        "U+0066",
+        "U+00E9",
+        "U+0020",
+        "U+006E",
+        "U+0061",
+        "U+00EF",
+        "U+0076",
+        "U+0065",
+        "U+0020",
+        "U+0072",
+        "U+00E9",
+        "U+0073",
+        "U+0075",
+        "U+006D",
+        "U+00E9",
+        "U+0020",
+        "U+0141",
+        "U+00F3",
+        "U+0064",
+        "U+017A"
+      ],
+      "nfdText": "café naïve résumé Lódź",
+      "nfdCodePoints": [
+        "U+0063",
+        "U+0061",
+        "U+0066",
+        "U+0065",
+        "U+0301",
+        "U+0020",
+        "U+006E",
+        "U+0061",
+        "U+0069",
+        "U+0308",
+        "U+0076",
+        "U+0065",
+        "U+0020",
+        "U+0072",
+        "U+0065",
+        "U+0301",
+        "U+0073",
+        "U+0075",
+        "U+006D",
+        "U+0065",
+        "U+0301",
+        "U+0020",
+        "U+004C",
+        "U+006F",
+        "U+0301",
+        "U+0064",
+        "U+007A",
+        "U+0301"
+      ],
+      "notes": "Canonical plain text in manifest sections is normalized to NFC; raw source files emit both NFC and NFD forms verbatim in this specimen block."
+    }
+  ],
+  "totals": {
+    "sections": 4,
+    "paragraphs": 132,
+    "words": 3998,
+    "characters": 24923,
+    "footnotes": 20,
+    "tables": 3,
+    "nestedTables": 1,
+    "lists": 2,
+    "listItems": 16,
+    "images": 1,
+    "sceneBreaks": 3,
+    "emphasisRuns": 144,
+    "equations": 2
+  },
+  "sections": [
+    {
+      "id": "front-matter",
+      "kind": "frontmatter",
+      "numberLabel": "المقدمة",
+      "heading": "المقدمة: المذكرة التحريرية والتسلسل الزمني · Vol. I",
+      "canonicalPlainText": "موجز التحقق التحريري والطباعي متعدد الصيغ — المجلد ١ من ٣\nسِجلّ خطّ الزوال (ثلاثية ملف خط الزوال · المجلد ١ من ٣ · 14 Oct – 19 Nov 1962 · ISBN 978-1-96204-811-4). هو مخطوط أدبي اختباري متكامل يتجاوز خمسين ألف كلمة صُمم لاختبار محركات التحويل بين صيغ RTF وDOCX وODT وHTML وMarkdown والنص العادي وEPUB 3.0 في تخطيط عربي كامل من اليمين إلى اليسار. يجمع كل فصل بين الدقة الزمنية والجداول المتداخلة والقوائم الرباعية والبرقيات المطبوعة والرسائل والصور الأرشيفية عالية الدقة والحواشي السفلية.\nSeries Opening — Master Anchor Calendar & Interconnected Cast (Book I of III)\nVolume I initiates The Meridian Dossier Trilogy on 14 October 1962 in Vienna Stack IV. Every physical tell, wound, hidden artifact, and moral compromise introduced across Chapters I–XII carries directly into Volume II (The Counterfeit Meridian) and Volume III (The Zero Parallel) with zero convenient resets. Master Timeline Span: 14 Oct – 19 Nov 1962 (Vienna · Graz · Trieste · Venice · Gotthard · Zurich · Basel).\nالجدول 0.1 — الشخصيات الرئيسية والعادات المرصودة ومحطات البداية — Vol. I Interconnected Continuity State\nالمكلف | الدور التحريري | العادة المسلكية المتعقبة | محطة البداية\nHenrik Lindholm | Senior Cartographic Archivist · Official Archive Credentials (Compromised Ch. X) | Vienna → Gotthard → Zurich. Hairline left wrist fracture sustained boarding the Trieste steamer (Ch. III); severe sleep deficit. Carried: Engraved Brass Dividers (Vernier 14-B). | VIE-04\nMarta Kováč | Hydrographic Cryptanalyst & Courier · Valid Czechoslovak Hydrographic Pass (Flagged Ch. XI) | Brno → Trieste → Bern. Uninjured; chronic coastal cough from three nights on Molo Audace. Carried: Trieste Plate 14-B Rubbing. | TRS-07\nDr. Tomas Berek | Foundry Metallurgist & Type Conservator · Accredited Basel Type Foundry Conservator | Venice → Basel. Acid-stained thumbs from nitric alloy testing; otherwise intact. Carried: Brass Micrometer Caliper (0.01 mm). | BSL-08\nAgent Nadine Orell | Swiss Vault & Diplomatic Pouch Auditor · Senior Vault Auditor (Internal Review Opened Ch. XII) | Venice → Gotthard → Zurich. Uninjured; meticulous composure beginning to fray by Gotthard crossing. Carried: Silver Pocket Chronometer (0.5 s Drift Calibration). | ZRH-03\nInspector Emil Varga | Rail Freight & Border Examiner · Active Customs & Rail Freight Inspector | Graz → Basel → Gotthard. Bruised right knuckles from prying open a jammed Gotthard baggage car latch (Ch. IX). Carried: Backwards-Numbered Freight Seal Ledger. | GRZ-02",
+      "counts": {
+        "characters": 2468,
+        "words": 353,
+        "paragraphs": 11
+      }
+    },
+    {
+      "id": "ch-01",
+      "kind": "chapter",
+      "numberLabel": "الفصل I",
+      "heading": "الفصل I: جرد الألواح النحاسية في رينغشتراسه",
+      "canonicalPlainText": "قبل أن يعبر الترام الصباحي القضبان المكسوة بالصقيع على امتداد رينغشتراسه، فتح هنريك ليندولم خزانة الخرائط المصنوعة من خشب الأرز وتأكد من أن الختم النحاسي على الدرج الرابع عشر قد أُدير بمقدار ربع ملليمتر.\n[Vol. I · Plant: Brass Dividers & Henrik’s First Protocol Breach] Series Seed (Vol I → III): Henrik Lindholm pockets his grandfather’s engraved brass dividers (0.03 mm vernier notch) and breaks Ringstrasse requisition rules for the first time—an act whose fallout drives Volumes II and III. Henrik Lindholm (Official Archive Credentials (Compromised Ch. X); active tell: Left-handed draftsman’s Prussian-blue ink smudge along the third knuckle; wears a linen splint on his left wrist after the Trieste pier altercation in Volume I.) carries Engraved Brass Dividers (Vernier 14-B) while coordinating with Marta Kováč.\nبسط Henrik Lindholm ورقة المسح الشفافة على منضدة البلوط في فيينا، الحي الأول وثبّت زواياها بأربعة أثقال نحاسية أسطوانية كي لا يلتف الكتان بفعل الرطوبة. وكل علامة بالقلم الرصاص على الهامش كانت تطابق وصولاً موثقاً ضمن القطار السريع 412 المغادر من المحطة الجنوبية 11:05 (4 ساعات و35 دقيقة إلى غراتس) دون ترك ساعة واحدة غير محسوبة بين نقاط الحدود. وفي الجهة المقابلة قارنت Marta Kováč مقياس خط الزوال المحفور بوثيقة اللوح النحاسي المحفور عام 1938 لأعماق شمال الأدرياتيكي، فتبين أن إزاحة مقصودة بمقدار أربع ثوانٍ قوسية تحرف قياسات المرسى بأكثر من تسعين متراً.\nقالت Marta Kováč بهدوء وهي تنقر بطرف مسطرة العظم على رقم الصفحة اليمنى: «الخصم الذي يستبدل خريطة كاملة يثير الريبة فوراً؛ الأذكى أن يحافظ على الطباعة ويحرف عموداً واحداً من الأعماق.» دوّن Henrik Lindholm الفارق تحت الرمز VIE-04-REF-17 وشطب الفرضية السابقة بوصفها تشويشاً غير موثق في الممر وأثبت القراءة البارومترية المؤكدة من المحطة VIE-04.\nلم يستند قيد السجل إلى الحدس أو الإشاعات؛ فكل استنتاج يجب أن يستند إلى أثر مادي موثق على الصفحة. وفي الدرج السفلي بمكتب فيينا، الحي الأول وُجدت ثلاثة إيصالات مختومة وورقة شفافة تحصي عدد السحبات المطبعية، فكشفت مطابقة Henrik Lindholm عن مسودتين غير مقيدتين قبل الساعة 03:40 CET.\n«لا يختفي شيء بالكامل من مطبعة تُدار بإتقان. حتى عندما يُصهر القالب المعدني من جديد، يبقى أثره مقروءاً في دفتر استهلاك الحبر ووزن رزم الورق القطني المرطّب.»\n— هامش منسوب إلى الدكتور توماس بيريك، صحيفة الجرد I.3\nعقب تدقيق التجليد راجعت Marta Kováč مصفوفة المعرفة التي تحدد المحطات المستلمة لجدول الترددات المعدّل. ولم يكن سوى موظفين اثنين في فيينا، الحي الأول يملكان مفتاح درج الشيفرات، مما أثبت أن التعديل صدر من داخل المكتب الإقليمي نفسه.\nخلف نوافذ الأرشيف في فيينا، الحي الأول هبط الشفق فوق الأفاريز الحجرية. حزم Henrik Lindholm العدسة النحاسية القابلة للطي وعودين من شمع الختم واللوح النحاسي المحفور عام 1938 لأعماق شمال الأدرياتيكي داخل الحافظة المشمعة بعد مطابقة كل قطعة مع جرد التسليم.\nقبل المغادرة كتب Henrik Lindholm بطاقة تأكيد موجزة بأحرف مطبعية واضحة ودسّها خلف بطانة جدول القطارات، حتى إذا وصلت Marta Kováč قبل الفجر تأكدت من ثبات المرسل الاحتياطي على التردد 4,812.5 kHz بسقف توهين قدره −14 dBm مع اشتراط التوقيع المزدوج عند كل معبر حدودي.\nفي القراءة الثانية لأرشيف المراسلات لاحظت Marta Kováč عادة دقيقة لدى الكاتب: كلما عبرت شحنة حدوداً ألبية استبدل الأرقام الرومانية بأرقام عربية مسطّرة (14, 27, 41) ووضع خطاً منقطاً تحت ختم الجمارك، وهي البصمة السلوكية نفسها التي ظهرت في سجل ميناء ترييستي.\nأشار Henrik Lindholm وهو يدفع العدسة نحو Marta Kováč: «تأمّلي التباعد المحيط بشرطة الاعتراض؛ ففي طبعات فيينا الأصلية يحافظ المنضد على مسافات دقيقة منتظمة بينما تفضح الأوراق المزورة فجوات غير متزنة.»\nمعادلة 1.1 — Geodetic Azimuth Convergence on the Bessel 1841 Ellipsoid: Δα = Δλ · sin(φₘ) + (Δλ³ / 12) · sin(φₘ) · cos²(φₘ) (1.1)\nUsed at Vienna Ringstraße archive (VIE-04) to verify meridian convergence across 16°22′ E.\nالتحقق من الإحالات المرجعية: انظر معادلة (1.1), لوحة 1.1, جدول 1.1, انظر الفصل II — [Bessel 1841]; [Orell 1962].\nاعتراض بريد · موثق | VIE-04-TLX-113 | فيينا، الحي الأول (VIE-04)\nمن: HENRIK LINDHOLM / VIE-04\nإلى: MARTA KOVÁČ / NORTHBRIDGE\nالموضوع: اللوح النحاسي المحفور عام 1938 لأعماق شمال الأدرياتيكي\nالنص: تأكد العبور (القطار السريع 412 المغادر من المحطة الجنوبية 11:05 (4 ساعات و35 دقيقة إلى غراتس)). جرت مطابقة ثلاث طبعات نحاسية مع مسودة المسبك الأصلية. رُصد شذوذان في عمود السبر الرابع. يُحفظ الظرف المختوم حتى إتمام المطابقة.\nحجب: [حُجب الاسم الحركي بموجب البروتوكول 7ب] // END\nلوحة 1.1 — لقطة أرشيفية مربعة 1:1 للسجل الأردوازي والعدسة القابلة للطي وختم نجمة البوصلة القرمزي. (فيينا، الحي الأول · VIE-04)\nالجدول 1.1 — مطابقة التوقيت والعبور والاتجاهات في فيينا، الحي الأول (VIE-04)\nالرمز | الحدث التشغيلي والموقع | دليل التحقق والجدول الفرعي | الزمن / الفارق\nVIE-04-A | الفحص الأولي — فيينا، الحي الأول | فُحصت وثيقة اللوح النحاسي المحفور عام 1938 لأعماق شمال الأدرياتيكي وجرت مطابقة الختم الشاهد. | 00:45 hrs\nالشاهد الثانوي — Marta Kováč | تأكدت مطابقة تباعد الخطوط السلسلية وكثافة الحبر مع صحيفة المسبك الرابعة. | ±0.02 mm\nVIE-04-B | ملخص الممر المدمج: القطار السريع 412 المغادر من المحطة الجنوبية 11:05 (4 ساعات و35 دقيقة إلى غراتس) | مطابق للساعة\nالمحور | الفارق (ثانية قوسية)\nLat. φ | +0.42″\nLon. λ | −3.85″\nالتسلسل الهرمي للتحقق التشغيلي — VIE-04\nالتدقيق الأرشيفي الأولي (VIE-04): فحص السلامة المادية لوثيقة اللوح النحاسي المحفور عام 1938 لأعماق شمال الأدرياتيكي تحت إضاءة جانبية مائلة.\nفحص الورق والعلامة المائية: التحقق من ورق القطن بوزن 115 غ/م² وتباعد الخطوط السلسلية بمقدار 26.5 مم.\nالتدقيق الطباعي الدقيق: مراجعة الوصلات الطباعية وضبط المسافات ومحاذاة الحروف الاستهلالية.\nالمستوى الرابع — نقطة التحقق النهائية: تسجيل الفوارق بدقة ±0.05 نقطة واستبعاد أي ورقة تحمل نقاطاً فوتوغرافية.\nالمستوى الرابع — المطابقة المزدوجة: التحقق من تطابق الصفحات المتقابلة وموضع أرقام الصفحات في الهوامش الخارجية.\nتدقيق المرساة الزمنية: مطابقة مسار (القطار السريع 412 المغادر من المحطة الجنوبية 11:05 (4 ساعات و35 دقيقة إلى غراتس)) مع الجدول الزمني الموحد.\nبروتوكول تسليم العهدة: تدوين الأسماء الحركية والحالة المادية ووزن الطرد المختوم قبل مغادرة فيينا، الحي الأول.\nالتوقيع المزدوج الثابت: يوقّع كل من Henrik Lindholm وMarta Kováč على النسختين بحبر لا يُمحى.\nفيينا، الحي الأول, الأربعاء، 14 نوفمبر 1962 · 07:15 بتوقيت وسط أوروبا\nعزيزتي Marta،\nأكتب إليك بخط اليد قبل أن يغلق ساعي الليل حقيبة القماش، لأن مكتب البرق هنا يحتفظ بنسخة كربونية لكل برقية تجارية تتجاوز أربعين كلمة. لقد أكد فحص اللوح النحاسي المحفور عام 1938 لأعماق شمال الأدرياتيكي أسوأ مخاوفنا: شخص يملك حق الوصول إلى قوالب الطباعة الأصلية عدّل دليل خط الزوال قبل وصول الطبعة الساحلية إلى التجليد.\nاحتفظي بالمفتاح النحاسي الثاني مخيطاً في بطانة معطفك ولا تثقي بأي جدول مواعيد يغفل توقف الجمارك عند الحدود. سألتقي بك في المحطة التالية المدرجة في سجل خط الزوال فور الانتهاء من مطابقة ورقة التجربة الأخيرة.\nبأقصى درجات اليقظة، Henrik Lindholm\nIntercept 01 — Cyrillic & Central European Diacritic Bearing Log (Cyrillic + Latin Extended-A/B)\nDecoded header: «Сектор Дунай — Меридиан 16°22′14″ в.д.» — cross-indexed by Marta Kováč (Brno / Łódź / Žilina / Győr) against plate № 14‑B with non‑breaking hyphenation.\nTests UTF-16 signed 16-bit escapes (\\u1057?), Latin Extended-A diacritics, guillemets, prime/double-prime symbols, numero sign, and non-breaking spaces/hyphens.\nI.1 تدقيق طبعات مسبك الحروف\nعند الدقيقة العشرين بعد تمام الساعة دوّى جهاز التلبرنتر في الكوة دافعاً شريطاً ورقياً ضيقاً إلى الدرج الخشبي. قطعت Marta Kováč الشريط بانتظام وفكّت مجموعات الأرقام الخماسية بجدول المحطة VIE-04، فأكدت البرقية أن المكتب المنافس أفرغ نقطة البريد الميتة قبل ست ساعات بدافع لوجستي محض للحصول على قياسات ترييستي الحقيقية قبل إغلاق جدول القوافل الشتوي.\nفي جولة التدقيق I.1.2 ضبط Henrik Lindholm الفرجار الدقيق على أربعة عشر ملليمتراً تماماً وتتبع خطوط الساحل المحفوظة في فيينا، الحي الأول. أظهر كل خط زوال ثالث نتوءاً مزدوجاً دقيقاً يكشف تعجّل النقاش في حفر النحاس. وبجانب العدسة استقرت اللوح النحاسي المحفور عام 1938 لأعماق شمال الأدرياتيكي التي ما زالت حافتها تحمل أثر الجرافيت. وبمقابلة إذن الحبر مع سجل جمارك القطار السريع 412 المغادر من المحطة الجنوبية 11:05 (4 ساعات و35 دقيقة إلى غراتس) تبيّن أن نافذة زمنية لا تتجاوز تسعين دقيقة فقط أتاحت ترطيب المسودة المزورة وسحبها وتجفيفها قبل الفحص الحدودي. (انظر معادلة (1.1); [Mercator 1569])\nانحنت Marta Kováč تحت المصباح الأخضر لمراجعة العمود 2 من سجل المحطة. وبخلاف المطبوعات التجارية السطحية، حافظت هذه الورقة بدقة على نسب الحرف الكلاسيكي بحجم 11 نقطة وتوازن الهوامش المتقابلة وخطوط الحواشي الرقيقة. ومع ذلك التقطت العين الخبيرة ميلاً زائداً بمقدار درجتين في أحد الحروف المائلة، فدوّنت Marta Kováč رمز التثبت VIE-04-12 في دفتر المسبك قبل إغلاقه.\nخارج العقود الحجرية في فيينا، الحي الأول خفتت حركة المساء إلا من مرور ترام متقطع وخطى الحرس الليلي. وفي قاعة المطالعة الهادئة بقيت القاعدة صارمة: لا يُبنى قرار إلا على وثيقة مثبتة أو مشاهدة مباشرة. وهكذا لم يحسم Henrik Lindholm الأمر إلا بعد وصول النسخة الكربونية الثالثة التي كشفت أن فاصلة ممحوة حوّلت 48.20 kg إلى 482.0 kg 48.20 kg لإخفاء وزن لوحين نحاسيين داخل شحنة عادية من التقاويم البلدية.\nI.2 ترددات التشفير وترحيل البرقيات\nفي جولة التدقيق I.2.1 ضبط Henrik Lindholm الفرجار الدقيق على أربعة عشر ملليمتراً تماماً وتتبع خطوط الساحل المحفوظة في فيينا، الحي الأول. أظهر كل خط زوال ثالث نتوءاً مزدوجاً دقيقاً يكشف تعجّل النقاش في حفر النحاس. وبجانب العدسة استقرت اللوح النحاسي المحفور عام 1938 لأعماق شمال الأدرياتيكي التي ما زالت حافتها تحمل أثر الجرافيت. وبمقابلة إذن الحبر مع سجل جمارك القطار السريع 412 المغادر من المحطة الجنوبية 11:05 (4 ساعات و35 دقيقة إلى غراتس) تبيّن أن نافذة زمنية لا تتجاوز تسعين دقيقة فقط أتاحت ترطيب المسودة المزورة وسحبها وتجفيفها قبل الفحص الحدودي.",
+      "counts": {
+        "characters": 9196,
+        "words": 1515,
+        "paragraphs": 54
+      }
+    },
+    {
+      "id": "ch-02",
+      "kind": "chapter",
+      "numberLabel": "الفصل II",
+      "heading": "الفصل II: بيانات الشحن في محطة غراتس الفرعية",
+      "canonicalPlainText": "انهمر المطر فوق السقف الحديدي للرصيف الثاني في ستائر متصلة بينما وضع المفتش إميل فارغا النسخة الكربونية بجانب فرجار نحاسي وأشار بصمت إلى عمود الكيلوغرامات المعدّل.\n[Vol. I · Plant: Varga’s Backwards Waybills & GRZ-02 Seal] Series Seed (Vol I → III): Inspector Emil Varga logs Graz freight waybills backwards to detect checksum tampering and flags an impossible GRZ-02 seal—planting the forensic thread that turns him from pursuer into ally in Volume II. Henrik Lindholm (Official Archive Credentials (Compromised Ch. X); active tell: Left-handed draftsman’s Prussian-blue ink smudge along the third knuckle; wears a linen splint on his left wrist after the Trieste pier altercation in Volume I.) carries Engraved Brass Dividers (Vernier 14-B) while coordinating with Inspector Emil Varga.\nبسط Henrik Lindholm ورقة المسح الشفافة على منضدة البلوط في غراتس، مستودع وادي مور وثبّت زواياها بأربعة أثقال نحاسية أسطوانية كي لا يلتف الكتان بفعل الرطوبة. وكل علامة بالقلم الرصاص على الهامش كانت تطابق وصولاً موثقاً ضمن قطار البضائع الليلي 88 عبر نقطة حدود شبيلفيلد (توقف جمركي 52 دقيقة) دون ترك ساعة واحدة غير محسوبة بين نقاط الحدود. وفي الجهة المقابلة قارنت Inspector Emil Varga مقياس خط الزوال المحفور بوثيقة بوليصة شحن مختومة بالشمع تحمل وزنين فارغين متعارضين، فتبين أن إزاحة مقصودة بمقدار أربع ثوانٍ قوسية تحرف قياسات المرسى بأكثر من تسعين متراً.\nقالت Inspector Emil Varga بهدوء وهي تنقر بطرف مسطرة العظم على رقم الصفحة اليمنى: «الخصم الذي يستبدل خريطة كاملة يثير الريبة فوراً؛ الأذكى أن يحافظ على الطباعة ويحرف عموداً واحداً من الأعماق.» دوّن Henrik Lindholm الفارق تحت الرمز GRZ-02-REF-17 وشطب الفرضية السابقة بوصفها تشويشاً غير موثق في الممر وأثبت القراءة البارومترية المؤكدة من المحطة GRZ-02.\nلم يستند قيد السجل إلى الحدس أو الإشاعات؛ فكل استنتاج يجب أن يستند إلى أثر مادي موثق على الصفحة. وفي الدرج السفلي بمكتب غراتس، مستودع وادي مور وُجدت ثلاثة إيصالات مختومة وورقة شفافة تحصي عدد السحبات المطبعية، فكشفت مطابقة Henrik Lindholm عن مسودتين غير مقيدتين قبل الساعة 03:40 CET.\n«لا يختفي شيء بالكامل من مطبعة تُدار بإتقان. حتى عندما يُصهر القالب المعدني من جديد، يبقى أثره مقروءاً في دفتر استهلاك الحبر ووزن رزم الورق القطني المرطّب.»\n— هامش منسوب إلى الدكتور توماس بيريك، صحيفة الجرد II.3\nعقب تدقيق التجليد راجعت Inspector Emil Varga مصفوفة المعرفة التي تحدد المحطات المستلمة لجدول الترددات المعدّل. ولم يكن سوى موظفين اثنين في غراتس، مستودع وادي مور يملكان مفتاح درج الشيفرات، مما أثبت أن التعديل صدر من داخل المكتب الإقليمي نفسه.\nخلف نوافذ الأرشيف في غراتس، مستودع وادي مور هبط الشفق فوق الأفاريز الحجرية. حزم Henrik Lindholm العدسة النحاسية القابلة للطي وعودين من شمع الختم وبوليصة شحن مختومة بالشمع تحمل وزنين فارغين متعارضين داخل الحافظة المشمعة بعد مطابقة كل قطعة مع جرد التسليم.\nقبل المغادرة كتب Henrik Lindholm بطاقة تأكيد موجزة بأحرف مطبعية واضحة ودسّها خلف بطانة جدول القطارات، حتى إذا وصلت Inspector Emil Varga قبل الفجر تأكدت من ثبات المرسل الاحتياطي على التردد 4,812.5 kHz بسقف توهين قدره −14 dBm مع اشتراط التوقيع المزدوج عند كل معبر حدودي.\nفي القراءة الثانية لأرشيف المراسلات لاحظت Inspector Emil Varga عادة دقيقة لدى الكاتب: كلما عبرت شحنة حدوداً ألبية استبدل الأرقام الرومانية بأرقام عربية مسطّرة (14, 27, 41) ووضع خطاً منقطاً تحت ختم الجمارك، وهي البصمة السلوكية نفسها التي ظهرت في سجل ميناء ترييستي.\nأشار Henrik Lindholm وهو يدفع العدسة نحو Inspector Emil Varga: «تأمّلي التباعد المحيط بشرطة الاعتراض؛ ففي طبعات فيينا الأصلية يحافظ المنضد على مسافات دقيقة منتظمة بينما تفضح الأوراق المزورة فجوات غير متزنة.»\nمعادلة 2.1 — Rail Gradient Barometric Altimetry over the Semmering Pass: h = (R · T₀ / g · M) · ln(P₀ / P) − κ · ΔT_rail (2.1)\nReconciles Graz freight-car waybill elevation stamps against Austrian Federal Railways timetables.\nالتحقق من الإحالات المرجعية: انظر معادلة (2.1), لوحة 2.1, جدول 2.1, انظر الفصل I — [Helmert 1880]; [Varga 1959].\nاعتراض بريد · موثق | GRZ-02-TLX-213 | غراتس، مستودع وادي مور (GRZ-02)\nمن: HENRIK LINDHOLM / GRZ-02\nإلى: INSPECTOR EMIL VARGA / NORTHBRIDGE\nالموضوع: بوليصة شحن مختومة بالشمع تحمل وزنين فارغين متعارضين\nالنص: تأكد العبور (قطار البضائع الليلي 88 عبر نقطة حدود شبيلفيلد (توقف جمركي 52 دقيقة)). جرت مطابقة ثلاث طبعات نحاسية مع مسودة المسبك الأصلية. رُصد شذوذان في عمود السبر الرابع. يُحفظ الظرف المختوم حتى إتمام المطابقة.\nحجب: [حُجب الاسم الحركي بموجب البروتوكول 7ب] // END\nالجدول 2.1 — مطابقة التوقيت والعبور والاتجاهات في غراتس، مستودع وادي مور (GRZ-02)\nالرمز | الحدث التشغيلي والموقع | دليل التحقق والجدول الفرعي | الزمن / الفارق\nGRZ-02-A | الفحص الأولي — غراتس، مستودع وادي مور | فُحصت وثيقة بوليصة شحن مختومة بالشمع تحمل وزنين فارغين متعارضين وجرت مطابقة الختم الشاهد. | 00:45 hrs\nالشاهد الثانوي — Inspector Emil Varga | تأكدت مطابقة تباعد الخطوط السلسلية وكثافة الحبر مع صحيفة المسبك الرابعة. | ±0.02 mm\nGRZ-02-B | ملخص الممر المدمج: قطار البضائع الليلي 88 عبر نقطة حدود شبيلفيلد (توقف جمركي 52 دقيقة) | مطابق للساعة\nالتسلسل الهرمي للتحقق التشغيلي — GRZ-02\nالتدقيق الأرشيفي الأولي (GRZ-02): فحص السلامة المادية لوثيقة بوليصة شحن مختومة بالشمع تحمل وزنين فارغين متعارضين تحت إضاءة جانبية مائلة.\nفحص الورق والعلامة المائية: التحقق من ورق القطن بوزن 115 غ/م² وتباعد الخطوط السلسلية بمقدار 26.5 مم.\nالتدقيق الطباعي الدقيق: مراجعة الوصلات الطباعية وضبط المسافات ومحاذاة الحروف الاستهلالية.\nالمستوى الرابع — نقطة التحقق النهائية: تسجيل الفوارق بدقة ±0.05 نقطة واستبعاد أي ورقة تحمل نقاطاً فوتوغرافية.\nالمستوى الرابع — المطابقة المزدوجة: التحقق من تطابق الصفحات المتقابلة وموضع أرقام الصفحات في الهوامش الخارجية.\nتدقيق المرساة الزمنية: مطابقة مسار (قطار البضائع الليلي 88 عبر نقطة حدود شبيلفيلد (توقف جمركي 52 دقيقة)) مع الجدول الزمني الموحد.\nبروتوكول تسليم العهدة: تدوين الأسماء الحركية والحالة المادية ووزن الطرد المختوم قبل مغادرة غراتس، مستودع وادي مور.\nالتوقيع المزدوج الثابت: يوقّع كل من Henrik Lindholm وInspector Emil Varga على النسختين بحبر لا يُمحى.\nغراتس، مستودع وادي مور, الأربعاء، 14 نوفمبر 1962 · 15:40 بتوقيت وسط أوروبا\nعزيزتي Inspector،\nأكتب إليك بخط اليد قبل أن يغلق ساعي الليل حقيبة القماش، لأن مكتب البرق هنا يحتفظ بنسخة كربونية لكل برقية تجارية تتجاوز أربعين كلمة. لقد أكد فحص بوليصة شحن مختومة بالشمع تحمل وزنين فارغين متعارضين أسوأ مخاوفنا: شخص يملك حق الوصول إلى قوالب الطباعة الأصلية عدّل دليل خط الزوال قبل وصول الطبعة الساحلية إلى التجليد.\nاحتفظي بالمفتاح النحاسي الثاني مخيطاً في بطانة معطفك ولا تثقي بأي جدول مواعيد يغفل توقف الجمارك عند الحدود. سألتقي بك في المحطة التالية المدرجة في سجل خط الزوال فور الانتهاء من مطابقة ورقة التجربة الأخيرة.\nبأقصى درجات اليقظة، Henrik Lindholm\nIntercept 02 — Classical Greek Surveying Formulae & Subscript Notation (Polytonic Greek + Math Operators)\nGeodetic azimuth drift: Δλ = arctan(sin α · tan φ) ≈ 0.0042 rad — annotated in margin as «τοπογραφικὴ ἀκρίβεια» with reference datum H0 = 103 m (≥ 99.94% confidence).\nVerifies polytonic Greek, mathematical symbols (Δ, ≈, ≥, ·), inline monospace runs, and paired superscript/subscript baseline shifts.\nII.1 ترددات التشفير وترحيل البرقيات\nفي جولة التدقيق II.1.1 ضبط Henrik Lindholm الفرجار الدقيق على أربعة عشر ملليمتراً تماماً وتتبع خطوط الساحل المحفوظة في غراتس، مستودع وادي مور. أظهر كل خط زوال ثالث نتوءاً مزدوجاً دقيقاً يكشف تعجّل النقاش في حفر النحاس. وبجانب العدسة استقرت بوليصة شحن مختومة بالشمع تحمل وزنين فارغين متعارضين التي ما زالت حافتها تحمل أثر الجرافيت. وبمقابلة إذن الحبر مع سجل جمارك قطار البضائع الليلي 88 عبر نقطة حدود شبيلفيلد (توقف جمركي 52 دقيقة) تبيّن أن نافذة زمنية لا تتجاوز تسعين دقيقة فقط أتاحت ترطيب المسودة المزورة وسحبها وتجفيفها قبل الفحص الحدودي.\nانحنت Inspector Emil Varga تحت المصباح الأخضر لمراجعة العمود 2 من سجل المحطة. وبخلاف المطبوعات التجارية السطحية، حافظت هذه الورقة بدقة على نسب الحرف الكلاسيكي بحجم 11 نقطة وتوازن الهوامش المتقابلة وخطوط الحواشي الرقيقة. ومع ذلك التقطت العين الخبيرة ميلاً زائداً بمقدار درجتين في أحد الحروف المائلة، فدوّنت Inspector Emil Varga رمز التثبت GRZ-02-11 في دفتر المسبك قبل إغلاقه. (انظر معادلة (2.1); [Kováč 1960])\nخارج العقود الحجرية في غراتس، مستودع وادي مور خفتت حركة المساء إلا من مرور ترام متقطع وخطى الحرس الليلي. وفي قاعة المطالعة الهادئة بقيت القاعدة صارمة: لا يُبنى قرار إلا على وثيقة مثبتة أو مشاهدة مباشرة. وهكذا لم يحسم Henrik Lindholm الأمر إلا بعد وصول النسخة الكربونية الثالثة التي كشفت أن فاصلة ممحوة حوّلت 48.20 kg إلى 482.0 kg 48.20 kg لإخفاء وزن لوحين نحاسيين داخل شحنة عادية من التقاويم البلدية.\nعلى امتداد الممر الأوروبي الأوسط عقّد طقس الشتاء جداول الرحلات دون أن يبرر أي خلل في الحساب الزمني. فكل ساعٍ يغادر غراتس، مستودع وادي مور بالقطار المبكر يواجه فحص الجوازات وتبديل القاطرة وأربعين دقيقة للتخليص الجمركي. رسمت Inspector Emil Varga كل مرحلة على ورق مسطّر لتتطابق الفصول المتوازية بدقة ربع الساعة على ساعة واحدة.\nII.2 تسليم العهدة ومراقبة الممرات\nانحنت Inspector Emil Varga تحت المصباح الأخضر لمراجعة العمود 3 من سجل المحطة. وبخلاف المطبوعات التجارية السطحية، حافظت هذه الورقة بدقة على نسب الحرف الكلاسيكي بحجم 11 نقطة وتوازن الهوامش المتقابلة وخطوط الحواشي الرقيقة. ومع ذلك التقطت العين الخبيرة ميلاً زائداً بمقدار درجتين في أحد الحروف المائلة، فدوّنت Inspector Emil Varga رمز التثبت GRZ-02-20 في دفتر المسبك قبل إغلاقه.\nخارج العقود الحجرية في غراتس، مستودع وادي مور خفتت حركة المساء إلا من مرور ترام متقطع وخطى الحرس الليلي. وفي قاعة المطالعة الهادئة بقيت القاعدة صارمة: لا يُبنى قرار إلا على وثيقة مثبتة أو مشاهدة مباشرة. وهكذا لم يحسم Henrik Lindholm الأمر إلا بعد وصول النسخة الكربونية الثالثة التي كشفت أن فاصلة ممحوة حوّلت 48.20 kg إلى 482.0 kg 48.20 kg لإخفاء وزن لوحين نحاسيين داخل شحنة عادية من التقاويم البلدية.",
+      "counts": {
+        "characters": 9243,
+        "words": 1509,
+        "paragraphs": 51
+      }
+    },
+    {
+      "id": "app-b",
+      "kind": "appendix",
+      "numberLabel": "الملحق ب",
+      "heading": "الملحق ب: مختبر الطباعة وثنائيات الاتجاه والرموز الموسعة",
+      "canonicalPlainText": "ب.1 اختبار تكديس التنسيقات النصية وتبديل الاتجاه\nNested style stress sequence: Plain → Bold → Italic → Bold-Italic → Bold-Italic-Underline → Strikethrough-Accent → Small Caps Lead-In → ALL CAPS DISPATCH → Monospace_Token_0xFF → H2SO4 · E = mc2.\nSpecimen U-01 — Pan-European Diacritics, Cyrillic & Polytonic Greek (BMP Multilingual Stress)\nLatin Extended: Příliš žluťoučký kůň úpěl ďábelské ódy · Zażółć gęślą jaźń · Crème brûlée · Façade · Übergrößenträger. Cyrillic: Съешь же ещё этих мягких французских булок, да выпей чаю. Greek: Τὰ πάντα ῥεῖ καὶ οὐδὲν μένει — Δφ = 14°28′51″.\nValidates Windows-1252 fallback escaping vs. Unicode \\uN? codepoints across RTF 1.9, XML UTF-8, and EPUB XHTML.\nSpecimen U-02 — Devanagari (Hindi & Marathi), CJK, Bidirectional RTL & SMP Surrogates (Devanagari + CJK + BiDi + U+10000+ SMP)\nHindi (Devanagari): अध्याय १ — क्षत्रिय, ज्ञानेश्वर, प्रक्षेपण एवं सूक्ष्ममापी सत्यापन। Marathi (Devanagari): प्रकरण १ — अभिलेखीय पडताळणी, ळ-कार व ऱ्हास नोंदवही। Chinese & Japanese (CJK): 子午线档案录・第一章 / 活版印刷と電子書籍組版の整合性試験。 Arabic RTL: مختبر التحقق من تنسيق الكتب الرقمية لعام ١٩٦٢ · SMP Surrogates: 𝒜ℬ𝒞 𝕏𝕐ℤ 𝕬𝕭𝕮 𝄞 🜁 ❖ ❦ ❧\nConfirms converters preserve Devanagari conjuncts/virama, CJK wrapping, BiDi RTL, and 4-byte UTF-8 / UTF-16 surrogate pairs.\nNative Script Stress Specimen (AR — Arabic) (Arabic)\nيُؤَكِّدُ سِجِلُّ الأرشيف البحريّ سلامةَ الرَّبط الحرفيّ والتشكيل وعلامات الترقيم العربية (،؛؟) والأرقام ١٩٦٢م في المخطوطات المتعددة‏.\nArabic contextual joining, optional diacritics (tashkil), Arabic-Indic digits, and bidi marks\nLTR-to-RTL bidi check: Station log endorsed as ⁧أرشيف الخرائط البحرية — ميناء ترييستي⁩ and verified against Levant folio ⁧תִּיק מִיפּוּי יַמִּי 408⁩ with H2O datum and 103 m precision.\n⁧تأكيد الإحداثيات البحرية ضمن السجل المرجعي ⁩⁦MERIDIAN-VIE-04 / ISO-1962-11-14⁩⁧ مع مطابقة النسخة الأصلية بدقة كاملة.⁩\nUnicode Normalization Pair (NFC vs. NFD Combining Marks) (NFC + NFD Combining Diacritics)\nNFC precomposed: café naïve résumé Łódź · NFD decomposed: café naïve résumé Lódź.\nContains identical visible Latin diacritics encoded once in NFC (precomposed) and once in NFD (base letter + combining mark) to test importer normalization behavior.",
+      "counts": {
+        "characters": 2170,
+        "words": 318,
+        "paragraphs": 16
+      }
+    }
+  ],
+  "footnotes": [
+    {
+      "id": "fn-1",
+      "number": 1,
+      "text": "مرساة الفصل I الزمنية: الأربعاء، 14 نوفمبر 1962 · 07:15 بتوقيت وسط أوروبا · فيينا، الحي الأول. العبور الموثق: القطار السريع 412 المغادر من المحطة الجنوبية 11:05 (4 ساعات و35 دقيقة إلى غراتس).",
+      "reference": {
+        "sectionId": "ch-01",
+        "paragraphIndex": 0,
+        "charOffset": 203
+      }
+    },
+    {
+      "id": "fn-2",
+      "number": 2,
+      "text": "إحالة أرشيفية (VIE-04/01): جرت المطابقة مع التسلسل الزمني الموحد بدقة ±دقيقتين.",
+      "reference": {
+        "sectionId": "ch-01",
+        "paragraphIndex": 2,
+        "charOffset": 343
+      }
+    },
+    {
+      "id": "fn-3",
+      "number": 3,
+      "text": "ملاحظة طباعية: خط نصي بحجم 11 نقطة وتباعد أسطر 1.42× مع منع الأسطر اليتيمة.",
+      "reference": {
+        "sectionId": "ch-01",
+        "paragraphIndex": 4,
+        "charOffset": 277
+      }
+    },
+    {
+      "id": "fn-4",
+      "number": 4,
+      "text": "سلسلة العهدة: الوثيقة (اللوح النحاسي المحفور عام 1938 لأعماق شمال الأدرياتيكي) محفوظة دون تغيير منذ التسليم السابق.",
+      "reference": {
+        "sectionId": "ch-01",
+        "paragraphIndex": 8,
+        "charOffset": 251
+      }
+    },
+    {
+      "id": "fn-5",
+      "number": 5,
+      "text": "ملاحظة الدقة الخرائطية: معامل الخطأ المثلثي σ = 0.018″ عبر ثلاث نقاط ثابتة (انظر الملحق أ).",
+      "reference": {
+        "sectionId": "ch-01",
+        "paragraphIndex": 10,
+        "charOffset": 254
+      }
+    },
+    {
+      "id": "fn-6",
+      "number": 6,
+      "text": "Foundry Matrix Note: Punch depth 0.88 mm; alloy Sb 12.4% per معادلة (8.1).",
+      "reference": {
+        "sectionId": "ch-01",
+        "paragraphIndex": 14,
+        "charOffset": 112
+      }
+    },
+    {
+      "id": "fn-7",
+      "number": 7,
+      "text": "مصدر البرقية (VIE-04): أُرسلت عبر شريط بودو خماسي القنوات مع حفظ الخط الثابت العرض.",
+      "reference": {
+        "sectionId": "ch-01",
+        "paragraphIndex": 18,
+        "charOffset": 63
+      }
+    },
+    {
+      "id": "fn-8",
+      "number": 8,
+      "text": "ملاحظة تدقيق الجدول 1.1: حاشية مثبّتة داخل خلية مدمجة لاختبار التحويل إلى EPUB.",
+      "reference": {
+        "sectionId": "ch-01",
+        "paragraphIndex": 22,
+        "charOffset": 199
+      }
+    },
+    {
+      "id": "fn-9",
+      "number": 9,
+      "text": "ملاحظة القوائم المخصصة: أربعة رموز يونيكود متمايزة (◆، ◇، ❧، ▸) عبر أربع درجات.",
+      "reference": {
+        "sectionId": "ch-01",
+        "paragraphIndex": 31,
+        "charOffset": 139
+      }
+    },
+    {
+      "id": "fn-10",
+      "number": 10,
+      "text": "تحقق تحريري (VIE-04 · المشهد 1): مطابقة كاملة مع الصحيفة 10.",
+      "reference": {
+        "sectionId": "ch-01",
+        "paragraphIndex": 50,
+        "charOffset": 356
+      }
+    },
+    {
+      "id": "fn-11",
+      "number": 11,
+      "text": "مرساة الفصل II الزمنية: الأربعاء، 14 نوفمبر 1962 · 15:40 بتوقيت وسط أوروبا · غراتس، مستودع وادي مور. العبور الموثق: قطار البضائع الليلي 88 عبر نقطة حدود شبيلفيلد (توقف جمركي 52 دقيقة).",
+      "reference": {
+        "sectionId": "ch-02",
+        "paragraphIndex": 0,
+        "charOffset": 163
+      }
+    },
+    {
+      "id": "fn-12",
+      "number": 12,
+      "text": "إحالة أرشيفية (GRZ-02/01): جرت المطابقة مع التسلسل الزمني الموحد بدقة ±دقيقتين.",
+      "reference": {
+        "sectionId": "ch-02",
+        "paragraphIndex": 2,
+        "charOffset": 335
+      }
+    },
+    {
+      "id": "fn-13",
+      "number": 13,
+      "text": "ملاحظة طباعية: خط نصي بحجم 11 نقطة وتباعد أسطر 1.42× مع منع الأسطر اليتيمة.",
+      "reference": {
+        "sectionId": "ch-02",
+        "paragraphIndex": 4,
+        "charOffset": 282
+      }
+    },
+    {
+      "id": "fn-14",
+      "number": 14,
+      "text": "سلسلة العهدة: الوثيقة (بوليصة شحن مختومة بالشمع تحمل وزنين فارغين متعارضين) محفوظة دون تغيير منذ التسليم السابق.",
+      "reference": {
+        "sectionId": "ch-02",
+        "paragraphIndex": 8,
+        "charOffset": 253
+      }
+    },
+    {
+      "id": "fn-15",
+      "number": 15,
+      "text": "ملاحظة الدقة الخرائطية: معامل الخطأ المثلثي σ = 0.018″ عبر ثلاث نقاط ثابتة (انظر الملحق أ).",
+      "reference": {
+        "sectionId": "ch-02",
+        "paragraphIndex": 10,
+        "charOffset": 263
+      }
+    },
+    {
+      "id": "fn-16",
+      "number": 16,
+      "text": "Geodetic Verification: Azimuth residual Δα = 0.054″; derived via معادلة (2.2).",
+      "reference": {
+        "sectionId": "ch-02",
+        "paragraphIndex": 14,
+        "charOffset": 112
+      }
+    },
+    {
+      "id": "fn-17",
+      "number": 17,
+      "text": "مصدر البرقية (GRZ-02): أُرسلت عبر شريط بودو خماسي القنوات مع حفظ الخط الثابت العرض.",
+      "reference": {
+        "sectionId": "ch-02",
+        "paragraphIndex": 18,
+        "charOffset": 60
+      }
+    },
+    {
+      "id": "fn-18",
+      "number": 18,
+      "text": "ملاحظة تدقيق الجدول 2.1: حاشية مثبّتة داخل خلية مدمجة لاختبار التحويل إلى EPUB.",
+      "reference": {
+        "sectionId": "ch-02",
+        "paragraphIndex": 21,
+        "charOffset": 201
+      }
+    },
+    {
+      "id": "fn-19",
+      "number": 19,
+      "text": "ملاحظة القوائم المخصصة: أربعة رموز يونيكود متمايزة (◆، ◇، ❧، ▸) عبر أربع درجات.",
+      "reference": {
+        "sectionId": "ch-02",
+        "paragraphIndex": 27,
+        "charOffset": 136
+      }
+    },
+    {
+      "id": "fn-20",
+      "number": 20,
+      "text": "تحقق تحريري (GRZ-02 · المشهد 1): مطابقة كاملة مع الصحيفة 20.",
+      "reference": {
+        "sectionId": "ch-02",
+        "paragraphIndex": 46,
+        "charOffset": 400
+      }
+    }
+  ],
+  "tables": [
+    {
+      "id": "tbl-fm-roster",
+      "sectionId": "front-matter",
+      "caption": "الجدول 0.1 — الشخصيات الرئيسية والعادات المرصودة ومحطات البداية — Vol. I Interconnected Continuity State",
+      "rows": 6,
+      "columns": 4,
+      "cellTexts": [
+        [
+          "المكلف",
+          "الدور التحريري",
+          "العادة المسلكية المتعقبة",
+          "محطة البداية"
+        ],
+        [
+          "Henrik Lindholm",
+          "Senior Cartographic Archivist · Official Archive Credentials (Compromised Ch. X)",
+          "Vienna → Gotthard → Zurich. Hairline left wrist fracture sustained boarding the Trieste steamer (Ch. III); severe sleep deficit. Carried: Engraved Brass Dividers (Vernier 14-B).",
+          "VIE-04"
+        ],
+        [
+          "Marta Kováč",
+          "Hydrographic Cryptanalyst & Courier · Valid Czechoslovak Hydrographic Pass (Flagged Ch. XI)",
+          "Brno → Trieste → Bern. Uninjured; chronic coastal cough from three nights on Molo Audace. Carried: Trieste Plate 14-B Rubbing.",
+          "TRS-07"
+        ],
+        [
+          "Dr. Tomas Berek",
+          "Foundry Metallurgist & Type Conservator · Accredited Basel Type Foundry Conservator",
+          "Venice → Basel. Acid-stained thumbs from nitric alloy testing; otherwise intact. Carried: Brass Micrometer Caliper (0.01 mm).",
+          "BSL-08"
+        ],
+        [
+          "Agent Nadine Orell",
+          "Swiss Vault & Diplomatic Pouch Auditor · Senior Vault Auditor (Internal Review Opened Ch. XII)",
+          "Venice → Gotthard → Zurich. Uninjured; meticulous composure beginning to fray by Gotthard crossing. Carried: Silver Pocket Chronometer (0.5 s Drift Calibration).",
+          "ZRH-03"
+        ],
+        [
+          "Inspector Emil Varga",
+          "Rail Freight & Border Examiner · Active Customs & Rail Freight Inspector",
+          "Graz → Basel → Gotthard. Bruised right knuckles from prying open a jammed Gotthard baggage car latch (Ch. IX). Carried: Backwards-Numbered Freight Seal Ledger.",
+          "GRZ-02"
+        ]
+      ],
+      "nestedTables": []
+    },
+    {
+      "id": "ch-01-table-1",
+      "sectionId": "ch-01",
+      "caption": "الجدول 1.1 — مطابقة التوقيت والعبور والاتجاهات في فيينا، الحي الأول (VIE-04)",
+      "rows": 4,
+      "columns": 4,
+      "cellTexts": [
+        [
+          "الرمز",
+          "الحدث التشغيلي والموقع",
+          "دليل التحقق والجدول الفرعي",
+          "الزمن / الفارق"
+        ],
+        [
+          "VIE-04-A",
+          "الفحص الأولي — فيينا، الحي الأول",
+          "فُحصت وثيقة اللوح النحاسي المحفور عام 1938 لأعماق شمال الأدرياتيكي وجرت مطابقة الختم الشاهد.",
+          "00:45 hrs"
+        ],
+        [
+          "الشاهد الثانوي — Marta Kováč",
+          "تأكدت مطابقة تباعد الخطوط السلسلية وكثافة الحبر مع صحيفة المسبك الرابعة.",
+          "±0.02 mm"
+        ],
+        [
+          "VIE-04-B",
+          "ملخص الممر المدمج: القطار السريع 412 المغادر من المحطة الجنوبية 11:05 (4 ساعات و35 دقيقة إلى غراتس)",
+          "مطابق للساعة"
+        ]
+      ],
+      "nestedTables": [
+        {
+          "row": 1,
+          "col": 2,
+          "id": "ch-01-nested-tbl",
+          "rows": 3,
+          "columns": 2,
+          "cellTexts": [
+            [
+              "المحور",
+              "الفارق (ثانية قوسية)"
+            ],
+            [
+              "Lat. φ",
+              "+0.42″"
+            ],
+            [
+              "Lon. λ",
+              "−3.85″"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ch-02-table-1",
+      "sectionId": "ch-02",
+      "caption": "الجدول 2.1 — مطابقة التوقيت والعبور والاتجاهات في غراتس، مستودع وادي مور (GRZ-02)",
+      "rows": 4,
+      "columns": 4,
+      "cellTexts": [
+        [
+          "الرمز",
+          "الحدث التشغيلي والموقع",
+          "دليل التحقق والجدول الفرعي",
+          "الزمن / الفارق"
+        ],
+        [
+          "GRZ-02-A",
+          "الفحص الأولي — غراتس، مستودع وادي مور",
+          "فُحصت وثيقة بوليصة شحن مختومة بالشمع تحمل وزنين فارغين متعارضين وجرت مطابقة الختم الشاهد.",
+          "00:45 hrs"
+        ],
+        [
+          "الشاهد الثانوي — Inspector Emil Varga",
+          "تأكدت مطابقة تباعد الخطوط السلسلية وكثافة الحبر مع صحيفة المسبك الرابعة.",
+          "±0.02 mm"
+        ],
+        [
+          "GRZ-02-B",
+          "ملخص الممر المدمج: قطار البضائع الليلي 88 عبر نقطة حدود شبيلفيلد (توقف جمركي 52 دقيقة)",
+          "مطابق للساعة"
+        ]
+      ],
+      "nestedTables": []
+    }
+  ],
+  "lists": [
+    {
+      "id": "ch-01-list-1",
+      "sectionId": "ch-01",
+      "title": "التسلسل الهرمي للتحقق التشغيلي — VIE-04",
+      "items": [
+        {
+          "id": "ch-01-li-1-1",
+          "depth": 0,
+          "marker": "◆",
+          "text": "التدقيق الأرشيفي الأولي (VIE-04): فحص السلامة المادية لوثيقة اللوح النحاسي المحفور عام 1938 لأعماق شمال الأدرياتيكي تحت إضاءة جانبية مائلة."
+        },
+        {
+          "id": "ch-01-li-1-1a",
+          "depth": 1,
+          "marker": "◇",
+          "text": "فحص الورق والعلامة المائية: التحقق من ورق القطن بوزن 115 غ/م² وتباعد الخطوط السلسلية بمقدار 26.5 مم."
+        },
+        {
+          "id": "ch-01-li-1-1a1",
+          "depth": 2,
+          "marker": "❧",
+          "text": "التدقيق الطباعي الدقيق: مراجعة الوصلات الطباعية وضبط المسافات ومحاذاة الحروف الاستهلالية."
+        },
+        {
+          "id": "ch-01-li-1-1a1i",
+          "depth": 3,
+          "marker": "▸",
+          "text": "المستوى الرابع — نقطة التحقق النهائية: تسجيل الفوارق بدقة ±0.05 نقطة واستبعاد أي ورقة تحمل نقاطاً فوتوغرافية."
+        },
+        {
+          "id": "ch-01-li-1-1a1ii",
+          "depth": 3,
+          "marker": "▸",
+          "text": "المستوى الرابع — المطابقة المزدوجة: التحقق من تطابق الصفحات المتقابلة وموضع أرقام الصفحات في الهوامش الخارجية."
+        },
+        {
+          "id": "ch-01-li-1-1b",
+          "depth": 1,
+          "marker": "◇",
+          "text": "تدقيق المرساة الزمنية: مطابقة مسار (القطار السريع 412 المغادر من المحطة الجنوبية 11:05 (4 ساعات و35 دقيقة إلى غراتس)) مع الجدول الزمني الموحد."
+        },
+        {
+          "id": "ch-01-li-1-2",
+          "depth": 0,
+          "marker": "◆",
+          "text": "بروتوكول تسليم العهدة: تدوين الأسماء الحركية والحالة المادية ووزن الطرد المختوم قبل مغادرة فيينا، الحي الأول."
+        },
+        {
+          "id": "ch-01-li-1-2a",
+          "depth": 1,
+          "marker": "◇",
+          "text": "التوقيع المزدوج الثابت: يوقّع كل من Henrik Lindholm وMarta Kováč على النسختين بحبر لا يُمحى."
+        }
+      ]
+    },
+    {
+      "id": "ch-02-list-1",
+      "sectionId": "ch-02",
+      "title": "التسلسل الهرمي للتحقق التشغيلي — GRZ-02",
+      "items": [
+        {
+          "id": "ch-02-li-1-1",
+          "depth": 0,
+          "marker": "◆",
+          "text": "التدقيق الأرشيفي الأولي (GRZ-02): فحص السلامة المادية لوثيقة بوليصة شحن مختومة بالشمع تحمل وزنين فارغين متعارضين تحت إضاءة جانبية مائلة."
+        },
+        {
+          "id": "ch-02-li-1-1a",
+          "depth": 1,
+          "marker": "◇",
+          "text": "فحص الورق والعلامة المائية: التحقق من ورق القطن بوزن 115 غ/م² وتباعد الخطوط السلسلية بمقدار 26.5 مم."
+        },
+        {
+          "id": "ch-02-li-1-1a1",
+          "depth": 2,
+          "marker": "❧",
+          "text": "التدقيق الطباعي الدقيق: مراجعة الوصلات الطباعية وضبط المسافات ومحاذاة الحروف الاستهلالية."
+        },
+        {
+          "id": "ch-02-li-1-1a1i",
+          "depth": 3,
+          "marker": "▸",
+          "text": "المستوى الرابع — نقطة التحقق النهائية: تسجيل الفوارق بدقة ±0.05 نقطة واستبعاد أي ورقة تحمل نقاطاً فوتوغرافية."
+        },
+        {
+          "id": "ch-02-li-1-1a1ii",
+          "depth": 3,
+          "marker": "▸",
+          "text": "المستوى الرابع — المطابقة المزدوجة: التحقق من تطابق الصفحات المتقابلة وموضع أرقام الصفحات في الهوامش الخارجية."
+        },
+        {
+          "id": "ch-02-li-1-1b",
+          "depth": 1,
+          "marker": "◇",
+          "text": "تدقيق المرساة الزمنية: مطابقة مسار (قطار البضائع الليلي 88 عبر نقطة حدود شبيلفيلد (توقف جمركي 52 دقيقة)) مع الجدول الزمني الموحد."
+        },
+        {
+          "id": "ch-02-li-1-2",
+          "depth": 0,
+          "marker": "◆",
+          "text": "بروتوكول تسليم العهدة: تدوين الأسماء الحركية والحالة المادية ووزن الطرد المختوم قبل مغادرة غراتس، مستودع وادي مور."
+        },
+        {
+          "id": "ch-02-li-1-2a",
+          "depth": 1,
+          "marker": "◇",
+          "text": "التوقيع المزدوج الثابت: يوقّع كل من Henrik Lindholm وInspector Emil Varga على النسختين بحبر لا يُمحى."
+        }
+      ]
+    }
+  ],
+  "images": [
+    {
+      "plateId": "plate-05",
+      "file": "images/plate-05-meridian-seal-small.jpg",
+      "alt": "Overhead documentary still-life photograph of a slate-blue linen-bound ledger on dark walnut wood with an antique brass loupe, fountain pen, and crimson compass-star wax seal.",
+      "caption": "لقطة أرشيفية مربعة 1:1 للسجل الأردوازي والعدسة القابلة للطي وختم نجمة البوصلة القرمزي. (فيينا، الحي الأول · VIE-04)",
+      "figureNumber": "لوحة 1.1",
+      "sectionId": "ch-01",
+      "blockIndex": 15,
+      "width": 320,
+      "height": 320,
+      "byteLength": 16540,
+      "sha256": "4dd329c2d03072372eb50aa0ee169cec1cdbcf9822fba92a97528cfaf11a50d6"
+    }
+  ],
+  "sceneBreaks": [
+    {
+      "sectionId": "front-matter",
+      "blockIndex": 5,
+      "glyph": "❦   ❧   ❦"
+    },
+    {
+      "sectionId": "ch-01",
+      "blockIndex": 7,
+      "glyph": "❦   ❧   ❦"
+    },
+    {
+      "sectionId": "ch-02",
+      "blockIndex": 7,
+      "glyph": "❦   ❧   ❦"
+    }
+  ],
+  "emphasisRuns": [
+    {
+      "sectionId": "front-matter",
+      "paragraphIndex": 1,
+      "charOffset": 0,
+      "length": 17,
+      "text": "سِجلّ خطّ الزوال ",
+      "styles": [
+        "bold"
+      ]
+    },
+    {
+      "sectionId": "front-matter",
+      "paragraphIndex": 1,
+      "charOffset": 17,
+      "length": 88,
+      "text": "(ثلاثية ملف خط الزوال · المجلد ١ من ٣ · 14 Oct – 19 Nov 1962 · ISBN 978-1-96204-811-4). ",
+      "styles": [
+        "italic"
+      ]
+    },
+    {
+      "sectionId": "front-matter",
+      "paragraphIndex": 3,
+      "charOffset": 309,
+      "length": 106,
+      "text": "Master Timeline Span: 14 Oct – 19 Nov 1962 (Vienna · Graz · Trieste · Venice · Gotthard · Zurich · Basel).",
+      "styles": [
+        "bold"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 0,
+      "charOffset": 0,
+      "length": 18,
+      "text": "قبل أن يعبر الترام",
+      "styles": [
+        "smallCaps"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 1,
+      "charOffset": 0,
+      "length": 66,
+      "text": "[Vol. I · Plant: Brass Dividers & Henrik’s First Protocol Breach] ",
+      "styles": [
+        "bold"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 1,
+      "charOffset": 291,
+      "length": 16,
+      "text": "Henrik Lindholm ",
+      "styles": [
+        "bold"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 1,
+      "charOffset": 604,
+      "length": 12,
+      "text": "Marta Kováč.",
+      "styles": [
+        "italic"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 2,
+      "charOffset": 216,
+      "length": 80,
+      "text": "القطار السريع 412 المغادر من المحطة الجنوبية 11:05 (4 ساعات و35 دقيقة إلى غراتس)",
+      "styles": [
+        "italic"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 3,
+      "charOffset": 221,
+      "length": 13,
+      "text": "VIE-04-REF-17",
+      "styles": [
+        "mono"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 3,
+      "charOffset": 263,
+      "length": 25,
+      "text": "تشويشاً غير موثق في الممر",
+      "styles": [
+        "strike"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 3,
+      "charOffset": 333,
+      "length": 6,
+      "text": "VIE-04",
+      "styles": [
+        "bold"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 4,
+      "charOffset": 120,
+      "length": 17,
+      "text": "فيينا، الحي الأول",
+      "styles": [
+        "bold"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 4,
+      "charOffset": 267,
+      "length": 9,
+      "text": "03:40 CET",
+      "styles": [
+        "mono"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 7,
+      "charOffset": 130,
+      "length": 17,
+      "text": "فيينا، الحي الأول",
+      "styles": [
+        "bold"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 9,
+      "charOffset": 179,
+      "length": 11,
+      "text": "4,812.5 kHz",
+      "styles": [
+        "mono"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 9,
+      "charOffset": 207,
+      "length": 7,
+      "text": "−14 dBm",
+      "styles": [
+        "mono"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 10,
+      "charOffset": 151,
+      "length": 2,
+      "text": "14",
+      "styles": [
+        "underline"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 10,
+      "charOffset": 155,
+      "length": 2,
+      "text": "27",
+      "styles": [
+        "underline"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 10,
+      "charOffset": 159,
+      "length": 2,
+      "text": "41",
+      "styles": [
+        "underline"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 14,
+      "charOffset": 0,
+      "length": 29,
+      "text": "التحقق من الإحالات المرجعية: ",
+      "styles": [
+        "bold"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 16,
+      "charOffset": 0,
+      "length": 4,
+      "text": "من: ",
+      "styles": [
+        "bold",
+        "mono"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 16,
+      "charOffset": 4,
+      "length": 24,
+      "text": "HENRIK LINDHOLM / VIE-04",
+      "styles": [
+        "mono"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 17,
+      "charOffset": 0,
+      "length": 5,
+      "text": "إلى: ",
+      "styles": [
+        "bold",
+        "mono"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 17,
+      "charOffset": 5,
+      "length": 25,
+      "text": "MARTA KOVÁČ / NORTHBRIDGE",
+      "styles": [
+        "mono"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 18,
+      "charOffset": 0,
+      "length": 9,
+      "text": "الموضوع: ",
+      "styles": [
+        "bold",
+        "mono"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 18,
+      "charOffset": 9,
+      "length": 54,
+      "text": "اللوح النحاسي المحفور عام 1938 لأعماق شمال الأدرياتيكي",
+      "styles": [
+        "mono"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 19,
+      "charOffset": 0,
+      "length": 6,
+      "text": "النص: ",
+      "styles": [
+        "bold",
+        "mono"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 19,
+      "charOffset": 6,
+      "length": 223,
+      "text": "تأكد العبور (القطار السريع 412 المغادر من المحطة الجنوبية 11:05 (4 ساعات و35 دقيقة إلى غراتس)). جرت مطابقة ثلاث طبعات نحاسية مع مسودة المسبك الأصلية. رُصد شذوذان في عمود السبر الرابع. يُحفظ الظرف المختوم حتى إتمام المطابقة.",
+      "styles": [
+        "mono"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 20,
+      "charOffset": 0,
+      "length": 5,
+      "text": "حجب: ",
+      "styles": [
+        "bold",
+        "mono"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 20,
+      "charOffset": 5,
+      "length": 39,
+      "text": "[حُجب الاسم الحركي بموجب البروتوكول 7ب]",
+      "styles": [
+        "strike",
+        "mono"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 20,
+      "charOffset": 44,
+      "length": 7,
+      "text": " // END",
+      "styles": [
+        "mono"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 31,
+      "charOffset": 0,
+      "length": 34,
+      "text": "التدقيق الأرشيفي الأولي (VIE-04): ",
+      "styles": [
+        "bold"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 32,
+      "charOffset": 0,
+      "length": 28,
+      "text": "فحص الورق والعلامة المائية: ",
+      "styles": [
+        "italic"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 33,
+      "charOffset": 0,
+      "length": 24,
+      "text": "التدقيق الطباعي الدقيق: ",
+      "styles": [
+        "smallCaps"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 34,
+      "charOffset": 0,
+      "length": 39,
+      "text": "المستوى الرابع — نقطة التحقق النهائية: ",
+      "styles": [
+        "bold"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 35,
+      "charOffset": 0,
+      "length": 36,
+      "text": "المستوى الرابع — المطابقة المزدوجة: ",
+      "styles": [
+        "bold"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 36,
+      "charOffset": 0,
+      "length": 23,
+      "text": "تدقيق المرساة الزمنية: ",
+      "styles": [
+        "italic"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 37,
+      "charOffset": 0,
+      "length": 23,
+      "text": "بروتوكول تسليم العهدة: ",
+      "styles": [
+        "bold"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 38,
+      "charOffset": 0,
+      "length": 24,
+      "text": "التوقيع المزدوج الثابت: ",
+      "styles": [
+        "italic"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 41,
+      "charOffset": 0,
+      "length": 144,
+      "text": "أكتب إليك بخط اليد قبل أن يغلق ساعي الليل حقيبة القماش، لأن مكتب البرق هنا يحتفظ بنسخة كربونية لكل برقية تجارية تتجاوز أربعين كلمة. لقد أكد فحص ",
+      "styles": [
+        "italic"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 41,
+      "charOffset": 144,
+      "length": 54,
+      "text": "اللوح النحاسي المحفور عام 1938 لأعماق شمال الأدرياتيكي",
+      "styles": [
+        "bold",
+        "italic"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 41,
+      "charOffset": 198,
+      "length": 117,
+      "text": " أسوأ مخاوفنا: شخص يملك حق الوصول إلى قوالب الطباعة الأصلية عدّل دليل خط الزوال قبل وصول الطبعة الساحلية إلى التجليد.",
+      "styles": [
+        "italic"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 42,
+      "charOffset": 0,
+      "length": 147,
+      "text": "احتفظي بالمفتاح النحاسي الثاني مخيطاً في بطانة معطفك ولا تثقي بأي جدول مواعيد يغفل توقف الجمارك عند الحدود. سألتقي بك في المحطة التالية المدرجة في ",
+      "styles": [
+        "italic"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 42,
+      "charOffset": 147,
+      "length": 13,
+      "text": "سجل خط الزوال",
+      "styles": [
+        "italic",
+        "smallCaps"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 42,
+      "charOffset": 160,
+      "length": 45,
+      "text": " فور الانتهاء من مطابقة ورقة التجربة الأخيرة.",
+      "styles": [
+        "italic"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 45,
+      "charOffset": 0,
+      "length": 16,
+      "text": "Decoded header: ",
+      "styles": [
+        "bold"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 45,
+      "charOffset": 16,
+      "length": 40,
+      "text": "«Сектор Дунай — Меридиан 16°22′14″ в.д.»",
+      "styles": [
+        "italic"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 48,
+      "charOffset": 186,
+      "length": 6,
+      "text": "VIE-04",
+      "styles": [
+        "bold"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 49,
+      "charOffset": 234,
+      "length": 54,
+      "text": "اللوح النحاسي المحفور عام 1938 لأعماق شمال الأدرياتيكي",
+      "styles": [
+        "italic"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 49,
+      "charOffset": 360,
+      "length": 80,
+      "text": "القطار السريع 412 المغادر من المحطة الجنوبية 11:05 (4 ساعات و35 دقيقة إلى غراتس)",
+      "styles": [
+        "bold"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 50,
+      "charOffset": 134,
+      "length": 28,
+      "text": "الحرف الكلاسيكي بحجم 11 نقطة",
+      "styles": [
+        "smallCaps"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 50,
+      "charOffset": 320,
+      "length": 9,
+      "text": "VIE-04-12",
+      "styles": [
+        "mono"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 51,
+      "charOffset": 303,
+      "length": 8,
+      "text": "48.20 kg",
+      "styles": [
+        "mono"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 51,
+      "charOffset": 316,
+      "length": 8,
+      "text": "482.0 kg",
+      "styles": [
+        "strike"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 51,
+      "charOffset": 325,
+      "length": 8,
+      "text": "48.20 kg",
+      "styles": [
+        "bold"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 53,
+      "charOffset": 234,
+      "length": 54,
+      "text": "اللوح النحاسي المحفور عام 1938 لأعماق شمال الأدرياتيكي",
+      "styles": [
+        "italic"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 53,
+      "charOffset": 360,
+      "length": 80,
+      "text": "القطار السريع 412 المغادر من المحطة الجنوبية 11:05 (4 ساعات و35 دقيقة إلى غراتس)",
+      "styles": [
+        "bold"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 0,
+      "charOffset": 0,
+      "length": 21,
+      "text": "انهمر المطر فوق السقف",
+      "styles": [
+        "smallCaps"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 1,
+      "charOffset": 0,
+      "length": 59,
+      "text": "[Vol. I · Plant: Varga’s Backwards Waybills & GRZ-02 Seal] ",
+      "styles": [
+        "bold"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 1,
+      "charOffset": 290,
+      "length": 16,
+      "text": "Henrik Lindholm ",
+      "styles": [
+        "bold"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 1,
+      "charOffset": 603,
+      "length": 21,
+      "text": "Inspector Emil Varga.",
+      "styles": [
+        "italic"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 2,
+      "charOffset": 221,
+      "length": 67,
+      "text": "قطار البضائع الليلي 88 عبر نقطة حدود شبيلفيلد (توقف جمركي 52 دقيقة)",
+      "styles": [
+        "italic"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 3,
+      "charOffset": 230,
+      "length": 13,
+      "text": "GRZ-02-REF-17",
+      "styles": [
+        "mono"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 3,
+      "charOffset": 272,
+      "length": 25,
+      "text": "تشويشاً غير موثق في الممر",
+      "styles": [
+        "strike"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 3,
+      "charOffset": 342,
+      "length": 6,
+      "text": "GRZ-02",
+      "styles": [
+        "bold"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 4,
+      "charOffset": 120,
+      "length": 22,
+      "text": "غراتس، مستودع وادي مور",
+      "styles": [
+        "bold"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 4,
+      "charOffset": 272,
+      "length": 9,
+      "text": "03:40 CET",
+      "styles": [
+        "mono"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 7,
+      "charOffset": 139,
+      "length": 22,
+      "text": "غراتس، مستودع وادي مور",
+      "styles": [
+        "bold"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 9,
+      "charOffset": 188,
+      "length": 11,
+      "text": "4,812.5 kHz",
+      "styles": [
+        "mono"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 9,
+      "charOffset": 216,
+      "length": 7,
+      "text": "−14 dBm",
+      "styles": [
+        "mono"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 10,
+      "charOffset": 160,
+      "length": 2,
+      "text": "14",
+      "styles": [
+        "underline"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 10,
+      "charOffset": 164,
+      "length": 2,
+      "text": "27",
+      "styles": [
+        "underline"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 10,
+      "charOffset": 168,
+      "length": 2,
+      "text": "41",
+      "styles": [
+        "underline"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 14,
+      "charOffset": 0,
+      "length": 29,
+      "text": "التحقق من الإحالات المرجعية: ",
+      "styles": [
+        "bold"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 16,
+      "charOffset": 0,
+      "length": 4,
+      "text": "من: ",
+      "styles": [
+        "bold",
+        "mono"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 16,
+      "charOffset": 4,
+      "length": 24,
+      "text": "HENRIK LINDHOLM / GRZ-02",
+      "styles": [
+        "mono"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 17,
+      "charOffset": 0,
+      "length": 5,
+      "text": "إلى: ",
+      "styles": [
+        "bold",
+        "mono"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 17,
+      "charOffset": 5,
+      "length": 34,
+      "text": "INSPECTOR EMIL VARGA / NORTHBRIDGE",
+      "styles": [
+        "mono"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 18,
+      "charOffset": 0,
+      "length": 9,
+      "text": "الموضوع: ",
+      "styles": [
+        "bold",
+        "mono"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 18,
+      "charOffset": 9,
+      "length": 51,
+      "text": "بوليصة شحن مختومة بالشمع تحمل وزنين فارغين متعارضين",
+      "styles": [
+        "mono"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 19,
+      "charOffset": 0,
+      "length": 6,
+      "text": "النص: ",
+      "styles": [
+        "bold",
+        "mono"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 19,
+      "charOffset": 6,
+      "length": 210,
+      "text": "تأكد العبور (قطار البضائع الليلي 88 عبر نقطة حدود شبيلفيلد (توقف جمركي 52 دقيقة)). جرت مطابقة ثلاث طبعات نحاسية مع مسودة المسبك الأصلية. رُصد شذوذان في عمود السبر الرابع. يُحفظ الظرف المختوم حتى إتمام المطابقة.",
+      "styles": [
+        "mono"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 20,
+      "charOffset": 0,
+      "length": 5,
+      "text": "حجب: ",
+      "styles": [
+        "bold",
+        "mono"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 20,
+      "charOffset": 5,
+      "length": 39,
+      "text": "[حُجب الاسم الحركي بموجب البروتوكول 7ب]",
+      "styles": [
+        "strike",
+        "mono"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 20,
+      "charOffset": 44,
+      "length": 7,
+      "text": " // END",
+      "styles": [
+        "mono"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 27,
+      "charOffset": 0,
+      "length": 34,
+      "text": "التدقيق الأرشيفي الأولي (GRZ-02): ",
+      "styles": [
+        "bold"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 28,
+      "charOffset": 0,
+      "length": 28,
+      "text": "فحص الورق والعلامة المائية: ",
+      "styles": [
+        "italic"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 29,
+      "charOffset": 0,
+      "length": 24,
+      "text": "التدقيق الطباعي الدقيق: ",
+      "styles": [
+        "smallCaps"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 30,
+      "charOffset": 0,
+      "length": 39,
+      "text": "المستوى الرابع — نقطة التحقق النهائية: ",
+      "styles": [
+        "bold"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 31,
+      "charOffset": 0,
+      "length": 36,
+      "text": "المستوى الرابع — المطابقة المزدوجة: ",
+      "styles": [
+        "bold"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 32,
+      "charOffset": 0,
+      "length": 23,
+      "text": "تدقيق المرساة الزمنية: ",
+      "styles": [
+        "italic"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 33,
+      "charOffset": 0,
+      "length": 23,
+      "text": "بروتوكول تسليم العهدة: ",
+      "styles": [
+        "bold"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 34,
+      "charOffset": 0,
+      "length": 24,
+      "text": "التوقيع المزدوج الثابت: ",
+      "styles": [
+        "italic"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 37,
+      "charOffset": 0,
+      "length": 144,
+      "text": "أكتب إليك بخط اليد قبل أن يغلق ساعي الليل حقيبة القماش، لأن مكتب البرق هنا يحتفظ بنسخة كربونية لكل برقية تجارية تتجاوز أربعين كلمة. لقد أكد فحص ",
+      "styles": [
+        "italic"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 37,
+      "charOffset": 144,
+      "length": 51,
+      "text": "بوليصة شحن مختومة بالشمع تحمل وزنين فارغين متعارضين",
+      "styles": [
+        "bold",
+        "italic"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 37,
+      "charOffset": 195,
+      "length": 117,
+      "text": " أسوأ مخاوفنا: شخص يملك حق الوصول إلى قوالب الطباعة الأصلية عدّل دليل خط الزوال قبل وصول الطبعة الساحلية إلى التجليد.",
+      "styles": [
+        "italic"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 38,
+      "charOffset": 0,
+      "length": 147,
+      "text": "احتفظي بالمفتاح النحاسي الثاني مخيطاً في بطانة معطفك ولا تثقي بأي جدول مواعيد يغفل توقف الجمارك عند الحدود. سألتقي بك في المحطة التالية المدرجة في ",
+      "styles": [
+        "italic"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 38,
+      "charOffset": 147,
+      "length": 13,
+      "text": "سجل خط الزوال",
+      "styles": [
+        "italic",
+        "smallCaps"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 38,
+      "charOffset": 160,
+      "length": 45,
+      "text": " فور الانتهاء من مطابقة ورقة التجربة الأخيرة.",
+      "styles": [
+        "italic"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 41,
+      "charOffset": 0,
+      "length": 24,
+      "text": "Geodetic azimuth drift: ",
+      "styles": [
+        "bold"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 41,
+      "charOffset": 24,
+      "length": 39,
+      "text": "Δλ = arctan(sin α · tan φ) ≈ 0.0042 rad",
+      "styles": [
+        "mono"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 41,
+      "charOffset": 134,
+      "length": 1,
+      "text": "0",
+      "styles": [
+        "subscript"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 41,
+      "charOffset": 140,
+      "length": 1,
+      "text": "3",
+      "styles": [
+        "superscript"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 44,
+      "charOffset": 240,
+      "length": 51,
+      "text": "بوليصة شحن مختومة بالشمع تحمل وزنين فارغين متعارضين",
+      "styles": [
+        "italic"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 44,
+      "charOffset": 363,
+      "length": 67,
+      "text": "قطار البضائع الليلي 88 عبر نقطة حدود شبيلفيلد (توقف جمركي 52 دقيقة)",
+      "styles": [
+        "bold"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 45,
+      "charOffset": 143,
+      "length": 28,
+      "text": "الحرف الكلاسيكي بحجم 11 نقطة",
+      "styles": [
+        "smallCaps"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 45,
+      "charOffset": 338,
+      "length": 9,
+      "text": "GRZ-02-11",
+      "styles": [
+        "mono"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 46,
+      "charOffset": 308,
+      "length": 8,
+      "text": "48.20 kg",
+      "styles": [
+        "mono"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 46,
+      "charOffset": 321,
+      "length": 8,
+      "text": "482.0 kg",
+      "styles": [
+        "strike"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 46,
+      "charOffset": 330,
+      "length": 8,
+      "text": "48.20 kg",
+      "styles": [
+        "bold"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 49,
+      "charOffset": 143,
+      "length": 28,
+      "text": "الحرف الكلاسيكي بحجم 11 نقطة",
+      "styles": [
+        "smallCaps"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 49,
+      "charOffset": 338,
+      "length": 9,
+      "text": "GRZ-02-20",
+      "styles": [
+        "mono"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 50,
+      "charOffset": 308,
+      "length": 8,
+      "text": "48.20 kg",
+      "styles": [
+        "mono"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 50,
+      "charOffset": 321,
+      "length": 8,
+      "text": "482.0 kg",
+      "styles": [
+        "strike"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 50,
+      "charOffset": 330,
+      "length": 8,
+      "text": "48.20 kg",
+      "styles": [
+        "bold"
+      ]
+    },
+    {
+      "sectionId": "app-b",
+      "paragraphIndex": 1,
+      "charOffset": 38,
+      "length": 4,
+      "text": "Bold",
+      "styles": [
+        "bold"
+      ]
+    },
+    {
+      "sectionId": "app-b",
+      "paragraphIndex": 1,
+      "charOffset": 45,
+      "length": 6,
+      "text": "Italic",
+      "styles": [
+        "italic"
+      ]
+    },
+    {
+      "sectionId": "app-b",
+      "paragraphIndex": 1,
+      "charOffset": 54,
+      "length": 11,
+      "text": "Bold-Italic",
+      "styles": [
+        "bold",
+        "italic"
+      ]
+    },
+    {
+      "sectionId": "app-b",
+      "paragraphIndex": 1,
+      "charOffset": 68,
+      "length": 21,
+      "text": "Bold-Italic-Underline",
+      "styles": [
+        "bold",
+        "italic",
+        "underline"
+      ]
+    },
+    {
+      "sectionId": "app-b",
+      "paragraphIndex": 1,
+      "charOffset": 92,
+      "length": 20,
+      "text": "Strikethrough-Accent",
+      "styles": [
+        "strike"
+      ]
+    },
+    {
+      "sectionId": "app-b",
+      "paragraphIndex": 1,
+      "charOffset": 115,
+      "length": 18,
+      "text": "Small Caps Lead-In",
+      "styles": [
+        "smallCaps"
+      ]
+    },
+    {
+      "sectionId": "app-b",
+      "paragraphIndex": 1,
+      "charOffset": 136,
+      "length": 17,
+      "text": "ALL CAPS DISPATCH",
+      "styles": [
+        "allCaps"
+      ]
+    },
+    {
+      "sectionId": "app-b",
+      "paragraphIndex": 1,
+      "charOffset": 156,
+      "length": 20,
+      "text": "Monospace_Token_0xFF",
+      "styles": [
+        "mono"
+      ]
+    },
+    {
+      "sectionId": "app-b",
+      "paragraphIndex": 1,
+      "charOffset": 180,
+      "length": 1,
+      "text": "2",
+      "styles": [
+        "subscript"
+      ]
+    },
+    {
+      "sectionId": "app-b",
+      "paragraphIndex": 1,
+      "charOffset": 183,
+      "length": 1,
+      "text": "4",
+      "styles": [
+        "subscript"
+      ]
+    },
+    {
+      "sectionId": "app-b",
+      "paragraphIndex": 1,
+      "charOffset": 193,
+      "length": 1,
+      "text": "2",
+      "styles": [
+        "superscript"
+      ]
+    },
+    {
+      "sectionId": "app-b",
+      "paragraphIndex": 3,
+      "charOffset": 0,
+      "length": 16,
+      "text": "Latin Extended: ",
+      "styles": [
+        "bold"
+      ]
+    },
+    {
+      "sectionId": "app-b",
+      "paragraphIndex": 3,
+      "charOffset": 119,
+      "length": 10,
+      "text": "Cyrillic: ",
+      "styles": [
+        "bold"
+      ]
+    },
+    {
+      "sectionId": "app-b",
+      "paragraphIndex": 3,
+      "charOffset": 187,
+      "length": 7,
+      "text": "Greek: ",
+      "styles": [
+        "bold"
+      ]
+    },
+    {
+      "sectionId": "app-b",
+      "paragraphIndex": 6,
+      "charOffset": 0,
+      "length": 20,
+      "text": "Hindi (Devanagari): ",
+      "styles": [
+        "bold"
+      ]
+    },
+    {
+      "sectionId": "app-b",
+      "paragraphIndex": 6,
+      "charOffset": 88,
+      "length": 22,
+      "text": "Marathi (Devanagari): ",
+      "styles": [
+        "bold"
+      ]
+    },
+    {
+      "sectionId": "app-b",
+      "paragraphIndex": 6,
+      "charOffset": 162,
+      "length": 26,
+      "text": "Chinese & Japanese (CJK): ",
+      "styles": [
+        "bold"
+      ]
+    },
+    {
+      "sectionId": "app-b",
+      "paragraphIndex": 6,
+      "charOffset": 220,
+      "length": 12,
+      "text": "Arabic RTL: ",
+      "styles": [
+        "bold"
+      ]
+    },
+    {
+      "sectionId": "app-b",
+      "paragraphIndex": 6,
+      "charOffset": 232,
+      "length": 45,
+      "text": "مختبر التحقق من تنسيق الكتب الرقمية لعام ١٩٦٢",
+      "styles": [
+        "rtl"
+      ]
+    },
+    {
+      "sectionId": "app-b",
+      "paragraphIndex": 6,
+      "charOffset": 277,
+      "length": 19,
+      "text": " · SMP Surrogates: ",
+      "styles": [
+        "bold"
+      ]
+    },
+    {
+      "sectionId": "app-b",
+      "paragraphIndex": 11,
+      "charOffset": 47,
+      "length": 39,
+      "text": "⁧أرشيف الخرائط البحرية — ميناء ترييستي⁩",
+      "styles": [
+        "bold",
+        "rtl"
+      ]
+    },
+    {
+      "sectionId": "app-b",
+      "paragraphIndex": 11,
+      "charOffset": 121,
+      "length": 27,
+      "text": "⁧תִּיק מִיפּוּי יַמִּי 408⁩",
+      "styles": [
+        "rtl"
+      ]
+    },
+    {
+      "sectionId": "app-b",
+      "paragraphIndex": 11,
+      "charOffset": 155,
+      "length": 1,
+      "text": "2",
+      "styles": [
+        "subscript"
+      ]
+    },
+    {
+      "sectionId": "app-b",
+      "paragraphIndex": 11,
+      "charOffset": 170,
+      "length": 1,
+      "text": "3",
+      "styles": [
+        "superscript"
+      ]
+    },
+    {
+      "sectionId": "app-b",
+      "paragraphIndex": 12,
+      "charOffset": 0,
+      "length": 45,
+      "text": "⁧تأكيد الإحداثيات البحرية ضمن السجل المرجعي ⁩",
+      "styles": [
+        "rtl"
+      ]
+    },
+    {
+      "sectionId": "app-b",
+      "paragraphIndex": 12,
+      "charOffset": 45,
+      "length": 34,
+      "text": "⁦MERIDIAN-VIE-04 / ISO-1962-11-14⁩",
+      "styles": [
+        "mono"
+      ]
+    },
+    {
+      "sectionId": "app-b",
+      "paragraphIndex": 12,
+      "charOffset": 79,
+      "length": 39,
+      "text": "⁧ مع مطابقة النسخة الأصلية بدقة كاملة.⁩",
+      "styles": [
+        "rtl"
+      ]
+    },
+    {
+      "sectionId": "app-b",
+      "paragraphIndex": 14,
+      "charOffset": 0,
+      "length": 17,
+      "text": "NFC precomposed: ",
+      "styles": [
+        "bold"
+      ]
+    },
+    {
+      "sectionId": "app-b",
+      "paragraphIndex": 14,
+      "charOffset": 42,
+      "length": 16,
+      "text": "NFD decomposed: ",
+      "styles": [
+        "smallCaps"
+      ]
+    }
+  ],
+  "equations": [
+    {
+      "id": "ch-01-eq-1-1",
+      "sectionId": "ch-01",
+      "numberLabel": "(1.1)",
+      "title": "معادلة 1.1 — Geodetic Azimuth Convergence on the Bessel 1841 Ellipsoid",
+      "latex": "\\Delta \\alpha = \\Delta \\lambda \\sin \\varphi_m + \\frac{\\Delta \\lambda^3}{12} \\sin \\varphi_m \\cos^2 \\varphi_m",
+      "unicodeDisplay": "Δα = Δλ · sin(φₘ) + (Δλ³ / 12) · sin(φₘ) · cos²(φₘ)"
+    },
+    {
+      "id": "ch-02-eq-2-1",
+      "sectionId": "ch-02",
+      "numberLabel": "(2.1)",
+      "title": "معادلة 2.1 — Rail Gradient Barometric Altimetry over the Semmering Pass",
+      "latex": "h = \\frac{R T_0}{g M} \\ln\\!\\left(\\frac{P_0}{P}\\right) - \\kappa \\cdot \\Delta T_{\\mathrm{rail}}",
+      "unicodeDisplay": "h = (R · T₀ / g · M) · ln(P₀ / P) − κ · ΔT_rail"
+    }
+  ],
+  "formatLimitations": {
+    "docx": {
+      "format": "docx",
+      "cannotCarry": [
+        "css-dropcap-float",
+        "raw-nfd-if-word-normalizes"
+      ],
+      "notes": "OOXML carries headings, native footnotes (word/footnotes.xml), nested tables, multi-level custom lists, embedded raster plates, OMML equations, and inline runs (bold/italic/smallCaps/super/sub/rtl). Running headers/footers live in header*.xml/footer*.xml."
+    },
+    "odt": {
+      "format": "odt",
+      "cannotCarry": [
+        "omml-math-object",
+        "dotted-underline-distinct-from-solid"
+      ],
+      "notes": "ODF 1.3 carries headings, native <text:note> footnotes, nested tables, custom bullet list styles, embedded Pictures/, and inline text spans. Equations are represented as Unicode display strings rather than embedded StarMath/MathML objects."
+    },
+    "epub": {
+      "format": "epub",
+      "cannotCarry": [
+        "print-running-headers",
+        "page-number-fields"
+      ],
+      "notes": "EPUB 3.0 carries XHTML sections, semantic epub:type footnotes, MathML 3.0 equations, nested HTML tables, custom list markers, bidi dir attributes, and relative image assets."
+    },
+    "html": {
+      "format": "html",
+      "cannotCarry": [
+        "print-running-headers",
+        "page-number-fields"
+      ],
+      "notes": "Standalone HTML5 carries full structure, linked footnotes, MathML 3.0 equations, nested tables, custom lists, bidi attributes, and base64-embedded raster plates."
+    },
+    "rtf": {
+      "format": "rtf",
+      "cannotCarry": [
+        "mathml-or-omml-tree",
+        "semantic-figure-alt-text"
+      ],
+      "notes": "RTF 1.9 carries headings, native \\footnote groups, nested tables (\\nesttableprops/\\nestrow), custom bullet lists, \\jpegblip images, inline emphasis, and signed 16-bit \\uN? Unicode escapes (surrogate pairs for SMP). Equations render as Unicode display lines; image alt text is not stored in \\pict."
+    },
+    "md": {
+      "format": "md",
+      "cannotCarry": [
+        "native-small-caps-syntax",
+        "native-merged-or-nested-table-syntax",
+        "native-underline-or-bidi-syntax",
+        "embedded-binary-images",
+        "running-headers"
+      ],
+      "notes": "GFM/Pandoc Markdown uses raw inline HTML fallbacks for small caps, underline, rtl spans, and complex/nested tables; images are linked via relative paths (images/*.jpg) rather than embedded binaries; footnotes use [^fn-N] syntax."
+    },
+    "txt": {
+      "format": "txt",
+      "cannotCarry": [
+        "footnote-hyperlinks",
+        "bold-italic-smallcaps-emphasis",
+        "superscript-subscript-baseline",
+        "nested-table-structure",
+        "embedded-images",
+        "bidi-markup-attributes",
+        "mathml-or-omml-equations",
+        "heading-hierarchy-markup"
+      ],
+      "notes": "UTF-8 plain text flattens all typography, renders tables as box-drawn ASCII/Unicode approximations (truncating wide cell text to 76 columns), replaces images with text placeholders, and prints footnotes inline as [N] with a section-end block."
+    },
+    "pdf": {
+      "format": "pdf",
+      "cannotCarry": [
+        "semantic-heading-tree-unless-tagged",
+        "logical-table-and-nested-table-grid",
+        "footnote-linkage",
+        "list-nesting-semantics",
+        "small-caps-vs-uppercase-distinction",
+        "mathml-tree",
+        "source-nfd-vs-nfc-distinction"
+      ],
+      "notes": "PDF is a fixed-layout visual format that loses logical document structure, table/list hierarchy, and footnote linkage during text extraction. Headless Chromium is not bundled in this environment; PDF is omitted unless generated externally."
+    }
+  },
+  "files": [
+    {
+      "filename": "book-ar.docx",
+      "format": "docx",
+      "byteLength": 41813,
+      "sha256": "7ca461cae20c63cca9d00f40698fe347162fdbe164e90de56fd6962f8e15dedf"
+    },
+    {
+      "filename": "book-ar.epub",
+      "format": "epub",
+      "byteLength": 42678,
+      "sha256": "562d90453e84d3568c29773921bd5108533f342768e7c861ed03bfd29c50a235"
+    },
+    {
+      "filename": "book-ar.html",
+      "format": "html",
+      "byteLength": 89437,
+      "sha256": "b0ac78cda6b5da87ce4ebbf67a0048582dd808d81bea2d9eea303fcae78a50c2"
+    },
+    {
+      "filename": "book-ar.md",
+      "format": "md",
+      "byteLength": 46078,
+      "sha256": "226549cfffed61c592df83c029cb19484a6f0e5ac1b95e54a4b37863bfba657b"
+    },
+    {
+      "filename": "book-ar.odt",
+      "format": "odt",
+      "byteLength": 33472,
+      "sha256": "d8bea438287a0f6648f7ee50189eb29c0c7c9682d035f68db9e3190aa5ed187f"
+    },
+    {
+      "filename": "book-ar.rtf",
+      "format": "rtf",
+      "byteLength": 179578,
+      "sha256": "5d76f8846a83db2b96c0ce7cd8109847756dc0d6cbfeaea6efb31909660beeae"
+    },
+    {
+      "filename": "book-ar.txt",
+      "format": "txt",
+      "byteLength": 50311,
+      "sha256": "936b46039a2ba75e2b408549b06d6f917ff892263d4b12b1c8ce7efde761ed76"
+    },
+    {
+      "filename": "images/plate-05-meridian-seal-small.jpg",
+      "format": "image",
+      "byteLength": 16540,
+      "sha256": "4dd329c2d03072372eb50aa0ee169cec1cdbcf9822fba92a97528cfaf11a50d6"
+    }
+  ]
+}

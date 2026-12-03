@@ -123,6 +123,8 @@ export const ALL_MANUSCRIPT_LANGUAGES: readonly ManuscriptLanguage[] = [
   'ga',
 ] as const;
 
+export type CorpusSize = 'small' | 'full';
+
 export type TextDirection = 'ltr' | 'rtl';
 
 export type FootnoteDensityMode = 'standard' | 'stress1000';
@@ -181,9 +183,11 @@ export interface BundleFormatSelection {
 
 export interface StressTestConfig {
   language: ManuscriptLanguage;
+  size?: CorpusSize; // 'small' (3,000-5,000 words) | 'full' (~55,000+ words, default 'full')
+  seed?: number; // Deterministic PRNG seed (default 42)
   volumeNumber: SeriesVolumeNumber;
   boxSetVolumes: SeriesVolumeNumber[];
-  targetWordCount: number; // 50000 - 120000 (default 100000)
+  targetWordCount: number; // Used in 'full' mode (50000 - 120000, default 55000)
   includeNestedTables: boolean;
   includeDeepBullets: boolean;
   includeUnicodeEdgeCases: boolean;
@@ -428,14 +432,14 @@ export interface BookMetadata {
   author: string;
   imprint: string;
   isbn: string;
+  isFictionalIsbn?: boolean;
   edition: string;
   language: string;
   languageCode: ManuscriptLanguage;
   direction: TextDirection;
   publishedDate: string;
-  isImported?: boolean;
-  sourceFileName?: string;
-  sourceFormat?: 'md' | 'txt' | 'docx' | 'html' | 'rtf';
+  seed?: number;
+  size?: CorpusSize;
 }
 
 export interface DocumentStats {
@@ -460,6 +464,17 @@ export interface DocumentStats {
   letterCount: number;
 }
 
+export interface NormalizationSpecimenInfo {
+  id: string;
+  sectionId: string;
+  blockId: string;
+  nfcText: string;
+  nfcCodePoints: string[];
+  nfdText: string;
+  nfdCodePoints: string[];
+  notes: string;
+}
+
 export interface ManuscriptDocument {
   metadata: BookMetadata;
   config: StressTestConfig;
@@ -469,6 +484,7 @@ export interface ManuscriptDocument {
   plates: GeometricPlate[];
   plateMap: Record<string, GeometricPlate>;
   anchorSectionMap: Record<string, string>;
+  normalizationSpecimens?: NormalizationSpecimenInfo[];
   stats: DocumentStats;
 }
 

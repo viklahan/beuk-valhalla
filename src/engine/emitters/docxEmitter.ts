@@ -1,4 +1,3 @@
-import JSZip from 'jszip';
 import {
   ChapterSection,
   ContentBlock,
@@ -8,6 +7,11 @@ import {
   ManuscriptDocument,
   TableData,
 } from '../../types/manuscript';
+import {
+  DeterministicZipEntry,
+  FIXED_TIMESTAMP_ISO,
+  generateDeterministicZip,
+} from '../determinism';
 import { escapeXml, resolveTableGrid } from './tableGridHelper';
 
 function docxBookmarkName(raw: string): string {
@@ -382,21 +386,29 @@ export function emitChapterDocxXmlPreview(section: ChapterSection, doc: Manuscri
 }
 
 export async function emitFullDocxBlob(doc: ManuscriptDocument): Promise<Uint8Array> {
-  const zip = new JSZip();
+  const entries: DeterministicZipEntry[] = [];
+  const addFile = (name: string, data: Uint8Array | string) => {
+    entries.push({ name, data });
+  };
+
+  const activePlates = doc.plates
+    .filter((p) => p.pngBytes.byteLength > 0)
+    .slice()
+    .sort((a, b) => (a.filename < b.filename ? -1 : a.filename > b.filename ? 1 : 0));
 
   const plateRelMap: Record<string, string> = {};
   const imageRels: string[] = [];
-  doc.plates.forEach((plate, idx) => {
+  activePlates.forEach((plate, idx) => {
     const rId = `rIdImg${idx + 1}`;
     plateRelMap[plate.id] = rId;
-    zip.file(`word/media/${plate.filename}`, plate.pngBytes);
+    addFile(`word/media/${plate.filename}`, plate.pngBytes);
     imageRels.push(
       `<Relationship Id="${rId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/${plate.filename}"/>`
     );
   });
 
   // [Content_Types].xml
-  zip.file(
+  addFile(
     '[Content_Types].xml',
     `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
@@ -418,7 +430,7 @@ export async function emitFullDocxBlob(doc: ManuscriptDocument): Promise<Uint8Ar
   );
 
   // _rels/.rels
-  zip.file(
+  addFile(
     '_rels/.rels',
     `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
@@ -430,21 +442,23 @@ export async function emitFullDocxBlob(doc: ManuscriptDocument): Promise<Uint8Ar
   const bidi = doc.metadata.direction === 'rtl' ? '<w:bidi/>' : '';
   const bcp47 = escapeXml(doc.metadata.language);
 
-  // docProps/core.xml
-  zip.file(
+  // docProps/core.xml with fixed deterministic timestamps
+  addFile(
     'docProps/core.xml',
     `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/">
+<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
   <dc:title>${escapeXml(doc.metadata.title)}</dc:title>
   <dc:creator>${escapeXml(doc.metadata.author)}</dc:creator>
   <dc:subject>${escapeXml(doc.metadata.subtitle)}</dc:subject>
   <dc:language>${bcp47}</dc:language>
-  <dc:description>Beuk - Valhalla Multi-Format Stress-Test Manuscript (${doc.stats.totalWords.toLocaleString()} words)</dc:description>
+  <dc:description>Beuk - Valhalla Deterministic Test-Corpus Manuscript (${doc.stats.totalWords} words)</dc:description>
+  <dcterms:created xsi:type="dcterms:W3CDTF">${FIXED_TIMESTAMP_ISO}</dcterms:created>
+  <dcterms:modified xsi:type="dcterms:W3CDTF">${FIXED_TIMESTAMP_ISO}</dcterms:modified>
 </cp:coreProperties>`
   );
 
   // word/_rels/document.xml.rels
-  zip.file(
+  addFile(
     'word/_rels/document.xml.rels',
     `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
@@ -460,7 +474,7 @@ export async function emitFullDocxBlob(doc: ManuscriptDocument): Promise<Uint8Ar
   );
 
   // word/settings.xml
-  zip.file(
+  addFile(
     'word/settings.xml',
     `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:settings xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
@@ -470,7 +484,7 @@ export async function emitFullDocxBlob(doc: ManuscriptDocument): Promise<Uint8Ar
   );
 
   // word/styles.xml
-  zip.file(
+  addFile(
     'word/styles.xml',
     `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
@@ -487,7 +501,7 @@ export async function emitFullDocxBlob(doc: ManuscriptDocument): Promise<Uint8Ar
   );
 
   // word/numbering.xml (4-level custom Unicode bullets: ◆ ◇ ❧ ▸)
-  zip.file(
+  addFile(
     'word/numbering.xml',
     `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:numbering xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
@@ -503,21 +517,21 @@ export async function emitFullDocxBlob(doc: ManuscriptDocument): Promise<Uint8Ar
   );
 
   // word/header1.xml (recto) & word/header2.xml (verso) & word/footer1.xml
-  zip.file(
+  addFile(
     'word/header1.xml',
     `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:hdr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
   <w:p><w:pPr><w:jc w:val="right"/></w:pPr><w:r><w:rPr><w:i/><w:sz w:val="17"/><w:color w:val="52525B"/></w:rPr><w:t>${escapeXml(doc.metadata.title)} — Recto Running Folio</w:t></w:r></w:p>
 </w:hdr>`
   );
-  zip.file(
+  addFile(
     'word/header2.xml',
     `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:hdr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
   <w:p><w:pPr><w:jc w:val="left"/></w:pPr><w:r><w:rPr><w:smallCaps/><w:sz w:val="17"/><w:color w:val="52525B"/></w:rPr><w:t>${escapeXml(doc.metadata.series)}</w:t></w:r></w:p>
 </w:hdr>`
   );
-  zip.file(
+  addFile(
     'word/footer1.xml',
     `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
@@ -541,7 +555,7 @@ export async function emitFullDocxBlob(doc: ManuscriptDocument): Promise<Uint8Ar
     )
     .join('\n');
 
-  zip.file(
+  addFile(
     'word/footnotes.xml',
     `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:footnotes xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
@@ -561,7 +575,7 @@ export async function emitFullDocxBlob(doc: ManuscriptDocument): Promise<Uint8Ar
     ? `<w:sectPr>${bidi}<w:headerReference w:type="default" r:id="rIdHdrOdd"/><w:headerReference w:type="even" r:id="rIdHdrEven"/><w:footerReference w:type="default" r:id="rIdFtr"/><w:footerReference w:type="even" r:id="rIdFtr"/><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="720" w:footer="720"/><w:titlePg/></w:sectPr>`
     : `<w:sectPr>${bidi}<w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440"/></w:sectPr>`;
 
-  zip.file(
+  addFile(
     'word/document.xml',
     `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing">
@@ -572,5 +586,5 @@ ${sectPr}
 </w:document>`
   );
 
-  return zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE', compressionOptions: { level: 6 } });
+  return generateDeterministicZip(entries);
 }

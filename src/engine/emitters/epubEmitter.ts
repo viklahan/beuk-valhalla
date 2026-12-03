@@ -1,15 +1,22 @@
-import JSZip from 'jszip';
 import { ManuscriptDocument } from '../../types/manuscript';
+import {
+  DeterministicZipEntry,
+  FIXED_TIMESTAMP_ISO,
+  generateDeterministicZip,
+} from '../determinism';
 import { emitSectionHtmlBody, SHARED_EDITORIAL_CSS } from './htmlEmitter';
 import { escapeXml } from './tableGridHelper';
 
 export async function emitFullEpubBlob(doc: ManuscriptDocument): Promise<Uint8Array> {
-  const zip = new JSZip();
+  const entries: DeterministicZipEntry[] = [];
+  const addFile = (name: string, data: Uint8Array | string, compression?: 'STORE' | 'DEFLATE') => {
+    entries.push({ name, data, compression });
+  };
 
   // Per W3C EPUB 3 OCF spec, `mimetype` MUST be first and stored uncompressed (STORE)
-  zip.file('mimetype', 'application/epub+zip', { compression: 'STORE' });
+  addFile('mimetype', 'application/epub+zip', 'STORE');
 
-  zip.file(
+  addFile(
     'META-INF/container.xml',
     `<?xml version="1.0" encoding="UTF-8"?>
 <container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">
@@ -19,12 +26,17 @@ export async function emitFullEpubBlob(doc: ManuscriptDocument): Promise<Uint8Ar
 </container>`
   );
 
-  zip.file('OEBPS/styles/manuscript.css', SHARED_EDITORIAL_CSS);
+  addFile('OEBPS/styles/manuscript.css', SHARED_EDITORIAL_CSS);
 
-  // Embed full-resolution archival photographs
+  // Embed archival photographs in sorted deterministic order
+  const activePlates = doc.plates
+    .filter((p) => p.pngBytes.byteLength > 0)
+    .slice()
+    .sort((a, b) => (a.filename < b.filename ? -1 : a.filename > b.filename ? 1 : 0));
+
   const manifestImages: string[] = [];
-  for (const plate of doc.plates) {
-    zip.file(`OEBPS/images/${plate.filename}`, plate.pngBytes);
+  for (const plate of activePlates) {
+    addFile(`OEBPS/images/${plate.filename}`, plate.pngBytes);
     manifestImages.push(
       `    <item id="img-${plate.id}" href="images/${plate.filename}" media-type="${plate.mimeType}"/>`
     );
@@ -33,7 +45,7 @@ export async function emitFullEpubBlob(doc: ManuscriptDocument): Promise<Uint8Ar
   const rootLangDirAttrs = ` xml:lang="${doc.metadata.language}" lang="${doc.metadata.language}" dir="${doc.metadata.direction}"`;
 
   // Title page XHTML
-  zip.file(
+  addFile(
     'OEBPS/chapters/title.xhtml',
     `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE html>
@@ -49,7 +61,7 @@ export async function emitFullEpubBlob(doc: ManuscriptDocument): Promise<Uint8Ar
     <p class="title-sub">${escapeXml(doc.metadata.subtitle)}</p>
     <p><strong>${escapeXml(doc.metadata.author)}</strong></p>
     <p>${escapeXml(doc.metadata.imprint)} · ISBN ${escapeXml(doc.metadata.isbn)}</p>
-    <p class="c-muted">${doc.stats.totalWords.toLocaleString()} words · ${doc.stats.totalFootnotes.toLocaleString()} footnotes · ${doc.stats.totalEquations} equations · Reference EPUB 3.0 Benchmark</p>
+    <p class="c-muted">${doc.stats.totalWords} words · ${doc.stats.totalFootnotes} footnotes · ${doc.stats.totalEquations} equations · Reference EPUB 3.0 Benchmark</p>
   </section>
 </body>
 </html>`
@@ -65,7 +77,7 @@ export async function emitFullEpubBlob(doc: ManuscriptDocument): Promise<Uint8Ar
   doc.sections.forEach((sec) => {
     const filePath = `chapters/${sec.id}.xhtml`;
     const body = emitSectionHtmlBody(sec, doc, { isEpub: true, imageMode: 'relative' });
-    zip.file(
+    addFile(
       `OEBPS/${filePath}`,
       `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE html>
@@ -90,7 +102,7 @@ ${body}
   });
 
   // EPUB 3 Navigation Document
-  zip.file(
+  addFile(
     'OEBPS/nav.xhtml',
     `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE html>
@@ -110,9 +122,8 @@ ${navLinks.join('\n')}
 </html>`
   );
 
-  // OPF Package Document
-  const modifiedIso = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
-  zip.file(
+  // OPF Package Document with fixed dcterms:modified timestamp
+  addFile(
     'OEBPS/content.opf',
     `<?xml version="1.0" encoding="UTF-8"?>
 <package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="pub-id">
@@ -123,7 +134,7 @@ ${navLinks.join('\n')}
     <dc:language>${doc.metadata.language}</dc:language>
     <dc:publisher>${escapeXml(doc.metadata.imprint)}</dc:publisher>
     <dc:description>${escapeXml(doc.metadata.subtitle)} (${doc.stats.totalWords} words)</dc:description>
-    <meta property="dcterms:modified">${modifiedIso}</meta>
+    <meta property="dcterms:modified">${FIXED_TIMESTAMP_ISO}</meta>
   </metadata>
   <manifest>
     <item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>
@@ -137,5 +148,5 @@ ${spineRefs.join('\n')}
 </package>`
   );
 
-  return zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE', compressionOptions: { level: 6 } });
+  return generateDeterministicZip(entries, 'mimetype');
 }

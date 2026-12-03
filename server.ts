@@ -1,73 +1,46 @@
 import 'dotenv/config';
 import express from 'express';
-import fs from 'fs';
-import path from 'path';
-import { fileURLToPath } from 'url';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { createServer as createViteServer } from 'vite';
-import { createAuthProvider } from './src/server/auth';
-import { loadServerConfig } from './src/server/config';
+import { GENERATOR_VERSION } from './src/engine/determinism';
 import { createApp } from './src/server/createApp';
-import { ALL_MANUSCRIPT_LANGUAGES } from './src/types/manuscript';
-import { assertLanguagePacksValid } from './src/utils/languageValidator';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-function readPackageVersion(): string {
-  try {
-    const pkgPath = path.resolve(__dirname, 'package.json');
-    const parsed = JSON.parse(fs.readFileSync(pkgPath, 'utf8')) as { version?: string };
-    return parsed.version ?? '0.0.0';
-  } catch {
-    return '0.0.0';
-  }
-}
+async function startServer(): Promise<void> {
+  const host = (process.env.HOST || '127.0.0.1').trim();
+  const parsedPort = Number(process.env.VALHALLA_PORT || '3000');
+  const port = Number.isInteger(parsedPort) && parsedPort > 0 && parsedPort <= 65535 ? parsedPort : 3000;
+  const isProd = process.env.NODE_ENV === 'production';
 
-async function startServer() {
-  // Validate env vars once at startup; exits code 1 on invalid config or unmet PUBLIC_MODE requirements.
-  const config = loadServerConfig(process.env);
-  const authProvider = createAuthProvider(config);
+  const app = createApp();
 
-  // Validate all registered language packs (38 languages, including all 22 Indian Scheduled Languages) before serving.
-  assertLanguagePacksValid(ALL_MANUSCRIPT_LANGUAGES);
-
-  const { app, setReady } = createApp({
-    config,
-    appVersion: readPackageVersion(),
-    authProvider,
-    initialReady: false,
-  });
-
-  if (config.nodeEnv !== 'production') {
+  if (!isProd) {
     const vite = await createViteServer({
-      server: { middlewareMode: true, allowedHosts: true },
+      server: { middlewareMode: true },
       appType: 'spa',
     });
     app.use(vite.middlewares);
   } else {
-    const distPath = path.resolve(__dirname, 'dist');
-    app.use(express.static(distPath));
-    app.get('*', (_req, res) => {
-      const indexHtml = path.join(distPath, 'index.html');
-      if (fs.existsSync(indexHtml)) {
-        res.sendFile(indexHtml);
-      } else {
-        res.status(404).send('Build output not found. Run npm run build first.');
-      }
-    });
+    const distDir = path.resolve(__dirname, 'dist');
+    if (fs.existsSync(distDir)) {
+      app.use(express.static(distDir));
+      app.get('*', (_req, res) => {
+        res.sendFile(path.join(distDir, 'index.html'));
+      });
+    }
   }
 
-  // Mark /readyz as ready once config, auth provider, and middleware are initialized
-  setReady(true);
-
-  app.listen(config.port, config.host, () => {
+  app.listen(port, host, () => {
     console.log(
-      `Beuk - Valhalla server listening on http://${config.host}:${config.port} (publicMode=${config.publicMode}, auth=${authProvider.name})`
+      `Beuk Valhalla v${GENERATOR_VERSION} listening on http://${host}:${port} (local-only, zero outbound network)`
     );
   });
 }
 
 startServer().catch((err) => {
-  console.error('Failed to start Beuk - Valhalla server:', err);
+  console.error('Failed to start Beuk Valhalla server:', err);
   process.exit(1);
 });

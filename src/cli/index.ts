@@ -1,0 +1,292 @@
+import fs from 'node:fs';
+import path from 'node:path';
+
+process.stdout.on('error', (err: NodeJS.ErrnoException) => {
+  if (err.code === 'EPIPE') {
+    process.exit(0);
+  }
+  throw err;
+});
+import { ALL_EUROPEAN_LANGUAGES } from '../engine/europeanLanguagePacks';
+import { ALL_INDIAN_SCHEDULED_LANGUAGES } from '../engine/indianLanguagePacks';
+import {
+  ALL_EXPORT_FORMATS,
+  formatSha256Sums,
+  generateCorpusBook,
+} from '../engine/corpusGenerator';
+import { GENERATOR_VERSION } from '../engine/determinism';
+import { LANGUAGE_OPTIONS } from '../engine/languagePacks';
+import { loadNodePlates } from '../engine/nodePlates';
+import { getScriptStressSpecimen } from '../engine/scriptSpecimens';
+import {
+  ALL_MANUSCRIPT_LANGUAGES,
+  type CorpusSize,
+  type ExportFormatId,
+  type ManuscriptLanguage,
+  type SeriesVolumeNumber,
+} from '../types/manuscript';
+
+const VALID_LANG_SET = new Set<string>(ALL_MANUSCRIPT_LANGUAGES);
+const VALID_FORMAT_SET = new Set<string>(ALL_EXPORT_FORMATS);
+const EUROPEAN_SET = new Set<string>(ALL_EUROPEAN_LANGUAGES);
+const INDIAN_SET = new Set<string>(ALL_INDIAN_SCHEDULED_LANGUAGES);
+
+function getLanguageRegion(code: ManuscriptLanguage): string {
+  if (INDIAN_SET.has(code)) return 'Indian Scheduled';
+  if (EUROPEAN_SET.has(code) || ['en', 'de', 'fr', 'es', 'pt', 'el', 'ru'].includes(code)) {
+    return 'European';
+  }
+  return 'Asian / Middle Eastern';
+}
+
+function printHelp(): void {
+  console.log(`Beuk Valhalla v${GENERATOR_VERSION} — Deterministic Test-Corpus Generator
+
+Usage:
+  valhalla list-languages [--json]
+  valhalla generate --lang <codes|all> [options]
+
+Options for generate:
+  --lang <list>       Comma-separated language codes (e.g. ar,hi,ja) or "all" (required)
+  --size <size>       Corpus size: "small" (3k-5k words, default) or "full" (~55k words)
+  --seed <int>        Deterministic PRNG seed (default: 42)
+  --volume <1|2|3>    Meridian Dossier volume number (default: 1)
+  --formats <list>    Comma-separated formats: docx,rtf,odt,html,md,txt,epub (default: all)
+  --out <dir>         Output directory (default: ./corpus)
+  --no-plates         Omit embedded image plates
+  --no-footnotes      Omit footnotes
+  --no-nested-tables  Omit nested tables
+  --no-lists          Omit multi-level custom lists
+  --no-equations      Omit scholarly equations and apparatus
+  --no-drop-caps      Omit drop caps
+  --help, -h          Show this help message
+
+Examples:
+  npx valhalla list-languages
+  npx valhalla generate --lang ar,hi,ja --size small --seed 42 --out ./corpus
+  npx valhalla generate --lang en --size full --seed 42 --out ./corpus
+`);
+}
+
+function parseArgs(argv: string[]): {
+  command: string;
+  flags: Record<string, string | boolean>;
+} {
+  const command = argv[0] || 'help';
+  const flags: Record<string, string | boolean> = {};
+
+  for (let i = 1; i < argv.length; i++) {
+    const arg = argv[i];
+    if (arg === '-h' || arg === '--help') {
+      flags.help = true;
+      continue;
+    }
+    if (arg.startsWith('--')) {
+      const eqIdx = arg.indexOf('=');
+      if (eqIdx !== -1) {
+        flags[arg.slice(2, eqIdx)] = arg.slice(eqIdx + 1);
+      } else {
+        const key = arg.slice(2);
+        const next = argv[i + 1];
+        if (next && !next.startsWith('--')) {
+          flags[key] = next;
+          i++;
+        } else {
+          flags[key] = true;
+        }
+      }
+    }
+  }
+
+  return { command, flags };
+}
+
+function handleListLanguages(asJson: boolean): void {
+  const rows = LANGUAGE_OPTIONS.map((opt) => ({
+    code: opt.code,
+    bcp47: opt.bcp47,
+    direction: opt.direction,
+    englishLabel: opt.englishLabel,
+    nativeLabel: opt.nativeLabel,
+    script: getScriptStressSpecimen(opt.code).scriptFamily,
+    region: getLanguageRegion(opt.code),
+  }));
+
+  if (asJson) {
+    console.log(JSON.stringify({ count: rows.length, languages: rows }, null, 2));
+    return;
+  }
+
+  console.log(`Available languages (${rows.length}):\n`);
+  console.log(
+    `${'CODE'.padEnd(8)}${'BCP-47'.padEnd(10)}${'DIR'.padEnd(6)}${'REGION'.padEnd(24)}${'SCRIPT'.padEnd(24)}NAME`
+  );
+  console.log('-'.repeat(92));
+  for (const r of rows) {
+    console.log(
+      `${r.code.padEnd(8)}${r.bcp47.padEnd(10)}${r.direction.padEnd(6)}${r.region.padEnd(24)}${r.script.padEnd(24)}${r.englishLabel} (${r.nativeLabel})`
+    );
+  }
+}
+
+function assertSafeChildPath(rootDir: string, relativePath: string): string {
+  const resolvedRoot = path.resolve(rootDir);
+  const resolvedTarget = path.resolve(resolvedRoot, relativePath);
+  if (
+    resolvedTarget !== resolvedRoot &&
+    !resolvedTarget.startsWith(resolvedRoot + path.sep)
+  ) {
+    throw new Error(`Refusing to write outside output directory: ${relativePath}`);
+  }
+  return resolvedTarget;
+}
+
+async function handleGenerate(flags: Record<string, string | boolean>): Promise<void> {
+  const rawLang = typeof flags.lang === 'string' ? flags.lang.trim() : '';
+  if (!rawLang) {
+    throw new Error('Missing required --lang flag (e.g. --lang en,ar,hi,ja or --lang all).');
+  }
+
+  const languages: ManuscriptLanguage[] =
+    rawLang.toLowerCase() === 'all'
+      ? [...ALL_MANUSCRIPT_LANGUAGES]
+      : Array.from(
+          new Set(
+            rawLang
+              .split(',')
+              .map((s) => s.trim().toLowerCase())
+              .filter(Boolean)
+          )
+        ).map((code) => {
+          if (!VALID_LANG_SET.has(code)) {
+            throw new Error(
+              `Unknown language code "${code}". Run "valhalla list-languages" for valid codes.`
+            );
+          }
+          return code as ManuscriptLanguage;
+        });
+
+  const rawSize = typeof flags.size === 'string' ? flags.size.trim().toLowerCase() : 'small';
+  if (rawSize !== 'small' && rawSize !== 'full') {
+    throw new Error(`Invalid --size "${rawSize}". Expected "small" or "full".`);
+  }
+  const size: CorpusSize = rawSize;
+
+  const rawSeed = typeof flags.seed === 'string' ? Number(flags.seed) : 42;
+  if (!Number.isFinite(rawSeed)) {
+    throw new Error(`Invalid --seed "${String(flags.seed)}". Expected an integer.`);
+  }
+  const seed = Math.trunc(rawSeed);
+
+  const rawVol = typeof flags.volume === 'string' ? Number(flags.volume) : 1;
+  if (rawVol !== 1 && rawVol !== 2 && rawVol !== 3) {
+    throw new Error(`Invalid --volume "${String(flags.volume)}". Expected 1, 2, or 3.`);
+  }
+  const volumeNumber = rawVol as SeriesVolumeNumber;
+
+  let formats: ExportFormatId[] = [...ALL_EXPORT_FORMATS];
+  if (typeof flags.formats === 'string' && flags.formats.trim().length > 0) {
+    formats = Array.from(
+      new Set(
+        flags.formats
+          .split(',')
+          .map((s) => s.trim().toLowerCase())
+          .filter(Boolean)
+      )
+    ).map((fmt) => {
+      if (!VALID_FORMAT_SET.has(fmt)) {
+        throw new Error(
+          `Unknown format "${fmt}". Allowed: ${ALL_EXPORT_FORMATS.join(', ')}.`
+        );
+      }
+      return fmt as ExportFormatId;
+    });
+  }
+
+  const outDir = path.resolve(typeof flags.out === 'string' ? flags.out : './corpus');
+  fs.mkdirSync(outDir, { recursive: true });
+
+  const includePlates = flags['no-plates'] !== true;
+  const plates = includePlates ? loadNodePlates(size) : [];
+
+  const features = {
+    includeEmbeddedPlates: includePlates,
+    includeFootnotes: flags['no-footnotes'] !== true,
+    includeNestedTables: flags['no-nested-tables'] !== true,
+    includeDeepBullets: flags['no-lists'] !== true,
+    includeScholarlyApparatus: flags['no-equations'] !== true,
+    includeDropCaps: flags['no-drop-caps'] !== true,
+    includeUnicodeEdgeCases: true,
+    includeRunningHeaders: true,
+  };
+
+  const sumRows: { path: string; sha256: string }[] = [];
+  let grandTotalBytes = 0;
+
+  for (const lang of languages) {
+    const book = await generateCorpusBook({
+      language: lang,
+      size,
+      seed,
+      volumeNumber,
+      formats,
+      features,
+      plates,
+    });
+
+    const langDirRel = lang;
+    for (const art of book.artifacts) {
+      const relPosix = `${langDirRel}/${art.filename}`;
+      const targetPath = assertSafeChildPath(outDir, relPosix);
+      fs.mkdirSync(path.dirname(targetPath), { recursive: true });
+      fs.writeFileSync(targetPath, art.bytes);
+      sumRows.push({ path: relPosix, sha256: art.sha256 });
+    }
+
+    grandTotalBytes += book.totalBytes;
+    console.log(
+      `[valhalla] ${lang.padEnd(6)} size=${size.padEnd(5)} seed=${seed} words=${String(book.manifest.totals.words).padEnd(6)} footnotes=${String(book.manifest.totals.footnotes).padEnd(4)} bytes=${book.totalBytes}`
+    );
+  }
+
+  const shaSumsPath = assertSafeChildPath(outDir, 'SHA256SUMS');
+  fs.writeFileSync(shaSumsPath, formatSha256Sums(sumRows), 'utf8');
+
+  console.log(
+    `\nGenerated ${languages.length} book(s) (${(grandTotalBytes / (1024 * 1024)).toFixed(2)} MB) in ${outDir}`
+  );
+  console.log(`Wrote checksums to ${shaSumsPath}`);
+}
+
+export async function runCli(argv: string[]): Promise<void> {
+  const { command, flags } = parseArgs(argv);
+
+  if (flags.help || command === 'help' || command === '--help' || command === '-h') {
+    printHelp();
+    return;
+  }
+
+  if (command === 'list-languages') {
+    handleListLanguages(flags.json === true);
+    return;
+  }
+
+  if (command === 'generate') {
+    await handleGenerate(flags);
+    return;
+  }
+
+  throw new Error(`Unknown command "${command}". Run "valhalla --help" for usage.`);
+}
+
+const isDirectEntry =
+  process.argv[1] &&
+  (process.argv[1].endsWith(path.join('src', 'cli', 'index.ts')) ||
+    process.argv[1].endsWith('valhalla.mjs'));
+
+if (isDirectEntry) {
+  runCli(process.argv.slice(2)).catch((err) => {
+    console.error(`[valhalla] Error: ${err instanceof Error ? err.message : String(err)}`);
+    process.exit(1);
+  });
+}

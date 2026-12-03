@@ -29,18 +29,23 @@ import {
   VOLUME_HANDOFF_BRIDGES,
 } from './seriesData';
 
+import { createSeededRng, FIXED_PUBLISHED_DATE } from './determinism';
+import { buildScriptAndNormalizationBlocks } from './scriptSpecimens';
+
 export const BOOK_METADATA: BookMetadata = getLanguagePack('en').metadata;
 
 export const DEFAULT_CONFIG: StressTestConfig = {
   language: 'en',
+  size: 'full',
+  seed: 42,
   volumeNumber: 1,
   boxSetVolumes: [1, 2, 3],
-  targetWordCount: 100000,
+  targetWordCount: 55000,
   includeNestedTables: true,
   includeDeepBullets: true,
   includeUnicodeEdgeCases: true,
   includeFootnotes: true,
-  footnoteMode: 'stress1000',
+  footnoteMode: 'standard',
   includeScholarlyApparatus: true,
   includeEmbeddedPlates: true,
   includeRunningHeaders: true,
@@ -770,6 +775,13 @@ export function buildManuscript(
   rawPlates: GeometricPlate[] = []
 ): ManuscriptDocument {
   const lang = config.language || 'en';
+  const size = config.size ?? 'full';
+  const seed = Number.isFinite(config.seed) ? Math.trunc(config.seed!) : 42;
+  const rng = createSeededRng(seed);
+  const seededSceneOffset = Math.floor(rng() * 1000);
+  const seededParaOffset = Math.floor(rng() * 1000);
+  const isSmall = size === 'small';
+
   const volumeNumber = config.volumeNumber || 1;
   const volInfo = getVolumeInfo(volumeNumber);
   const pack = getLanguagePack(lang);
@@ -783,6 +795,10 @@ export function buildManuscript(
     volumeNumber,
     volumeRoman: volInfo.roman,
     isbn: volInfo.isbn,
+    isFictionalIsbn: true,
+    publishedDate: FIXED_PUBLISHED_DATE,
+    seed,
+    size,
     edition: `${pack.metadata.edition} · Vol. ${volInfo.roman}`,
   };
 
@@ -798,10 +814,15 @@ export function buildManuscript(
     plateMap[p.id] = p;
   });
 
-  const resolvedChapters: ResolvedChapter[] = CHAPTER_BASES.map((base, idx) => {
+  const smallDefaultPlateId = plateMap['plate-05']?.id || plates[0]?.id || 'plate-05';
+  const activeChapterBases = isSmall ? CHAPTER_BASES.slice(0, 2) : CHAPTER_BASES;
+
+  const resolvedChapters: ResolvedChapter[] = activeChapterBases.map((base, idx) => {
     const volSpec = volInfo.chapters?.[idx];
     const loc = pack.chapters[idx];
-    const plateId = volSpec?.plateId || base.plateId || PLATE_CYCLE[(idx + volumeNumber - 1) % PLATE_CYCLE.length];
+    const plateId = isSmall
+      ? smallDefaultPlateId
+      : volSpec?.plateId || base.plateId || PLATE_CYCLE[(idx + volumeNumber - 1) % PLATE_CYCLE.length];
 
     if (volSpec) {
       // Volumes II & III: distinct continuous itinerary, protagonists, artifacts, datelines & continuity beats
@@ -872,7 +893,7 @@ export function buildManuscript(
   };
 
   const sections: ChapterSection[] = [];
-  const isDenseFootnotes = config.includeFootnotes && config.footnoteMode === 'stress1000';
+  const isDenseFootnotes = !isSmall && config.includeFootnotes && config.footnoteMode === 'stress1000';
   const hasScholarly = config.includeScholarlyApparatus;
 
   const incomingBridge = VOLUME_HANDOFF_BRIDGES.find((b) => b.toVolume === volumeNumber);
@@ -970,8 +991,8 @@ export function buildManuscript(
     },
   ];
 
-  // Numbered List of Figures cross-reference table in Front Matter
-  if (hasScholarly && config.includeEmbeddedPlates) {
+  // Numbered List of Figures cross-reference table in Front Matter (full mode)
+  if (!isSmall && hasScholarly && config.includeEmbeddedPlates) {
     frontBlocks.push(
       {
         type: 'subheading',
@@ -1064,7 +1085,9 @@ export function buildManuscript(
     },
   ];
 
-  const appAFn = registerFootnote('app-a', pack.footnoteTemplates.appendixAFootnote);
+  const appAFn = !isSmall
+    ? registerFootnote('app-a', pack.footnoteTemplates.appendixAFootnote)
+    : undefined;
 
   appABlocks.push({
     type: 'table',
@@ -1209,11 +1232,16 @@ export function buildManuscript(
     );
   }
 
-  if (config.includeDeepBullets) {
-    appBBlocks.push(buildDeepCustomList(resolvedChapters[11], pack, 99));
+  const scriptSpec = buildScriptAndNormalizationBlocks(lang, 'app-b');
+  if (config.includeUnicodeEdgeCases) {
+    appBBlocks.push(...scriptSpec.blocks);
   }
 
-  if (config.includeEmbeddedPlates && plateMap['plate-03']) {
+  if (config.includeDeepBullets && !isSmall) {
+    appBBlocks.push(buildDeepCustomList(resolvedChapters[resolvedChapters.length - 1], pack, 99));
+  }
+
+  if (!isSmall && config.includeEmbeddedPlates && plateMap['plate-03']) {
     appBBlocks.push({
       type: 'plate',
       id: 'app-b-plate',
@@ -1224,55 +1252,57 @@ export function buildManuscript(
     });
   }
 
-  // 4. BIBLIOGRAPHY & INDEX BACK MATTER
-  const bibBlocks: ContentBlock[] = hasScholarly
-    ? [
-        {
-          type: 'subheading',
-          id: 'bib-sub-1',
-          level: 2,
-          text: scholarlyLabels.bibliographySubheading,
-        },
-        {
-          type: 'paragraph',
-          id: 'bib-intro',
-          runs: [{ text: scholarlyLabels.bibliographyIntro }],
-        },
-        ...buildBibliographyBlocks(),
-      ]
-    : [];
+  // 4. BIBLIOGRAPHY & INDEX BACK MATTER (full mode)
+  const bibBlocks: ContentBlock[] =
+    !isSmall && hasScholarly
+      ? [
+          {
+            type: 'subheading',
+            id: 'bib-sub-1',
+            level: 2,
+            text: scholarlyLabels.bibliographySubheading,
+          },
+          {
+            type: 'paragraph',
+            id: 'bib-intro',
+            runs: [{ text: scholarlyLabels.bibliographyIntro }],
+          },
+          ...buildBibliographyBlocks(),
+        ]
+      : [];
 
-  const indexBlocks: ContentBlock[] = hasScholarly
-    ? [
-        {
-          type: 'subheading',
-          id: 'idx-sub-1',
-          level: 2,
-          text: scholarlyLabels.indexSubheading,
-        },
-        {
-          type: 'paragraph',
-          id: 'idx-intro',
-          runs: [{ text: scholarlyLabels.indexIntro }],
-        },
-        ...buildIndexGroups(lang),
-      ]
-    : [];
+  const indexBlocks: ContentBlock[] =
+    !isSmall && hasScholarly
+      ? [
+          {
+            type: 'subheading',
+            id: 'idx-sub-1',
+            level: 2,
+            text: scholarlyLabels.indexSubheading,
+          },
+          {
+            type: 'paragraph',
+            id: 'idx-intro',
+            runs: [{ text: scholarlyLabels.indexIntro }],
+          },
+          ...buildIndexGroups(lang),
+        ]
+      : [];
 
   const fixedNonChapterWords =
     frontBlocks.reduce((acc, b) => acc + countBlockWords(b), 0) +
-    appABlocks.reduce((acc, b) => acc + countBlockWords(b), 0) +
+    (isSmall ? 0 : appABlocks.reduce((acc, b) => acc + countBlockWords(b), 0)) +
     appBBlocks.reduce((acc, b) => acc + countBlockWords(b), 0) +
     bibBlocks.reduce((acc, b) => acc + countBlockWords(b), 0) +
     indexBlocks.reduce((acc, b) => acc + countBlockWords(b), 0);
 
-  const targetWords = Math.max(50000, config.targetWordCount);
-  // Keep every chapter generous while accounting for ~1,080+ dense footnotes (~15k apparatus words)
+  const targetWords = isSmall ? 3600 : Math.max(50000, config.targetWordCount);
   const bodyTarget = isDenseFootnotes
     ? Math.max(40000, targetWords - 15000)
     : targetWords;
-  const targetPerChapter = Math.ceil(
-    (bodyTarget - fixedNonChapterWords + 400) / resolvedChapters.length
+  const targetPerChapter = Math.max(
+    isSmall ? 950 : 2500,
+    Math.ceil((bodyTarget - fixedNonChapterWords + (isSmall ? 100 : 400)) / resolvedChapters.length)
   );
 
   // Push Front Matter
@@ -1286,7 +1316,7 @@ export function buildManuscript(
     location: volumeMetadata.imprint,
     wordCount: frontBlocks.reduce((acc, b) => acc + countBlockWords(b), 0),
     footnoteCount: 0,
-    tableCount: hasScholarly && config.includeEmbeddedPlates ? 2 : 1,
+    tableCount: !isSmall && hasScholarly && config.includeEmbeddedPlates ? 2 : 1,
     equationCount: 0,
     figureCount: 0,
     crossRefCount: frontBlocks.reduce((acc, b) => acc + countBlockXrefs(b), 0),
@@ -1495,8 +1525,12 @@ export function buildManuscript(
     const repFn = addFn(pack.footnoteTemplates.teletypeNote(bp.stationCode));
     blocks.push(buildFieldReport(bp, pack, 1, repFn));
 
-    // Numbered Archival Photograph Figure (1 per chapter -> Figures 1.1 through 12.1!)
-    if (config.includeEmbeddedPlates && plateMap[bp.plateId]) {
+    // Numbered Archival Photograph Figure (1 in small mode on ch-01, 1 per chapter in full mode)
+    const shouldEmbedPlateHere =
+      config.includeEmbeddedPlates &&
+      Boolean(plateMap[bp.plateId]) &&
+      (!isSmall || bp.num === 1);
+    if (shouldEmbedPlateHere) {
       const plate = plateMap[bp.plateId];
       blocks.push({
         type: 'plate',
@@ -1543,8 +1577,8 @@ export function buildManuscript(
       : undefined;
     blocks.push(buildEpistolaryLetter(bp, pack, 1, letterFn));
 
-    // Display Equation 2 per chapter
-    if (hasScholarly) {
+    // Display Equation 2 per chapter (full mode)
+    if (hasScholarly && !isSmall) {
       const eq2 = buildChapterEquationBlock(bp.num, bp.id, 2, lang);
       blocks.push(eq2);
       chEquations++;
@@ -1568,9 +1602,9 @@ export function buildManuscript(
     let sceneIdx = 0;
     const minDenseChapterFootnotes = 86; // 86 * 12 = 1,032+ footnotes guaranteed in stress1000 mode!
 
-    while (currentWords < targetPerChapter && sceneIdx < 320) {
+    while (currentWords < targetPerChapter && sceneIdx < (isSmall ? 24 : 320)) {
       const subHeadingText = `${bp.roman}.${sceneIdx + 1} ${
-        pack.sceneSubheadings[(bp.num + sceneIdx) % pack.sceneSubheadings.length]
+        pack.sceneSubheadings[(bp.num + sceneIdx + seededSceneOffset) % pack.sceneSubheadings.length]
       }`;
       const subBlock: ContentBlock = {
         type: 'subheading',
@@ -1583,7 +1617,9 @@ export function buildManuscript(
 
       for (let p = 0; p < 4 && currentWords < targetPerChapter; p++) {
         const generator =
-          pack.expansionParagraphs[(bp.num + sceneIdx + p) % pack.expansionParagraphs.length];
+          pack.expansionParagraphs[
+            (bp.num + sceneIdx + p + seededParaOffset) % pack.expansionParagraphs.length
+          ];
         const runs = [
           ...generator({
             roman: bp.roman,
@@ -1763,27 +1799,29 @@ export function buildManuscript(
     });
   }
 
-  // Appendix A
-  sections.push({
-    id: 'app-a',
-    kind: 'appendix',
-    numberLabel: pack.appendixALabel,
-    title: pack.appendixATitle,
-    runningHeader: `${pack.appendixALabel}: ${pack.appendixATitle}`,
-    dateline: pack.metadata.edition,
-    location: '12 Stations',
-    wordCount: appABlocks.reduce((acc, b) => acc + countBlockWords(b), 0),
-    footnoteCount: appAFn ? 1 : 0,
-    tableCount: 1,
-    equationCount: 0,
-    figureCount: 0,
-    crossRefCount: appABlocks.reduce((acc, b) => acc + countBlockXrefs(b), 0),
-    hasNestedTable: config.includeNestedTables,
-    hasDeepBullets: false,
-    hasUnicodeEdgeCases: false,
-    plateIds: [],
-    blocks: appABlocks,
-  });
+  // Appendix A (full mode)
+  if (!isSmall) {
+    sections.push({
+      id: 'app-a',
+      kind: 'appendix',
+      numberLabel: pack.appendixALabel,
+      title: pack.appendixATitle,
+      runningHeader: `${pack.appendixALabel}: ${pack.appendixATitle}`,
+      dateline: pack.metadata.edition,
+      location: '12 Stations',
+      wordCount: appABlocks.reduce((acc, b) => acc + countBlockWords(b), 0),
+      footnoteCount: appAFn ? 1 : 0,
+      tableCount: 1,
+      equationCount: 0,
+      figureCount: 0,
+      crossRefCount: appABlocks.reduce((acc, b) => acc + countBlockXrefs(b), 0),
+      hasNestedTable: config.includeNestedTables,
+      hasDeepBullets: false,
+      hasUnicodeEdgeCases: false,
+      plateIds: [],
+      blocks: appABlocks,
+    });
+  }
 
   // Appendix B
   sections.push({
@@ -1798,17 +1836,17 @@ export function buildManuscript(
     footnoteCount: 0,
     tableCount: 0,
     equationCount: 0,
-    figureCount: config.includeEmbeddedPlates && plateMap['plate-03'] ? 1 : 0,
+    figureCount: !isSmall && config.includeEmbeddedPlates && plateMap['plate-03'] ? 1 : 0,
     crossRefCount: appBBlocks.reduce((acc, b) => acc + countBlockXrefs(b), 0),
     hasNestedTable: false,
-    hasDeepBullets: config.includeDeepBullets,
+    hasDeepBullets: !isSmall && config.includeDeepBullets,
     hasUnicodeEdgeCases: config.includeUnicodeEdgeCases,
-    plateIds: config.includeEmbeddedPlates ? ['plate-03'] : [],
+    plateIds: !isSmall && config.includeEmbeddedPlates ? ['plate-03'] : [],
     blocks: appBBlocks,
   });
 
-  // Back Matter: Bibliography & Analytical Index
-  if (hasScholarly) {
+  // Back Matter: Bibliography & Analytical Index (full mode)
+  if (!isSmall && hasScholarly) {
     sections.push({
       id: 'bibliography',
       kind: 'bibliography',
@@ -1956,15 +1994,18 @@ export function buildManuscript(
     letterCount,
   };
 
+  const finalPlates = isSmall ? plates.filter((p) => usedPlateSet.has(p.id)) : plates;
+
   return {
     metadata: volumeMetadata,
-    config,
+    config: { ...config, size, seed },
     sections,
     footnotes,
     footnoteMap,
-    plates,
+    plates: finalPlates,
     plateMap,
     anchorSectionMap,
+    normalizationSpecimens: config.includeUnicodeEdgeCases ? scriptSpec.normalizationSpecimens : [],
     stats,
   };
 }

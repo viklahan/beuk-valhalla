@@ -11,9 +11,8 @@ import { emitFullMarkdown } from '../src/engine/emitters/markdownEmitter';
 import { emitFullOdtBlob } from '../src/engine/emitters/odtEmitter';
 import { emitFullRtf } from '../src/engine/emitters/rtfEmitter';
 import { emitFullText } from '../src/engine/emitters/textEmitter';
-import { runEReaderPreflight } from '../src/engine/ereaderProfiles';
 import { buildManuscript, DEFAULT_CONFIG } from '../src/engine/manuscriptBuilder';
-import { computeFleschKincaid } from '../src/engine/readability';
+import { generateBookManifest } from '../src/engine/manifestGenerator';
 import { getScholarlyLabels } from '../src/engine/scholarlyData';
 import { getVolumeInfo, SERIES_TITLE_BY_LANG } from '../src/engine/seriesData';
 import {
@@ -52,81 +51,65 @@ describe('European Language Pack (27 European languages, 20 newly added)', () =>
     }
   );
 
-  it.each([
-    { lang: 'it' as const, expectedScale: 'Gulpease (IT)' },
-    { lang: 'nl' as const, expectedScale: 'Douma (NL)' },
-    { lang: 'pl' as const, expectedScale: 'Pisarek (PL)' },
-    { lang: 'sv' as const, expectedScale: 'LIX (SV)' },
-    { lang: 'fi' as const, expectedScale: 'Wiio (FI)' },
-    { lang: 'uk' as const, expectedScale: 'Flesch (UK)' },
-    { lang: 'bg' as const, expectedScale: 'Flesch (BG)' },
-    { lang: 'cs' as const, expectedScale: 'European Index (CS)' },
-    { lang: 'ga' as const, expectedScale: 'European Index (GA)' },
-  ])(
-    'computes valid readability metrics and scale label for "$lang"',
-    ({ lang, expectedScale }) => {
+  it.each(['it', 'nl', 'pl', 'sv', 'fi', 'uk', 'bg', 'cs', 'ga'] as const)(
+    'generates deterministic small-corpus manifest with native script words for "%s"',
+    (lang) => {
       const plates = createTestPlates();
       const doc = buildManuscript(
         {
           ...DEFAULT_CONFIG,
           language: lang,
-          targetWordCount: 50000,
-          includeScholarlyApparatus: false,
+          size: 'small',
+          seed: 42,
+          includeScholarlyApparatus: true,
         },
         plates
       );
-      const metrics = computeFleschKincaid(doc.sections.slice(0, 3), lang);
-      expect(metrics.scaleLabel).toBe(expectedScale);
-      expect(metrics.wordsAnalyzed).toBeGreaterThan(200);
-      expect(metrics.sentencesAnalyzed).toBeGreaterThan(10);
-      expect(metrics.avgSyllablesPerWord).toBeGreaterThan(1.1);
-      expect(metrics.readingEase).toBeGreaterThan(0);
+      const manifest = generateBookManifest(doc, []);
+      expect(manifest.totals.words).toBeGreaterThan(1500);
+      expect(manifest.totals.paragraphs).toBeGreaterThan(15);
+      expect(manifest.totals.footnotes).toBeGreaterThan(0);
     }
   );
 
   it.each(['it', 'pl', 'sv', 'uk', 'hu', 'ga'] as const)(
-    'emits all 7 publishing formats cleanly and passes Kindle Previewer check for "%s"',
+    'emits all 7 publishing formats cleanly for "%s"',
     async (lang) => {
       const plates = createTestPlates();
       const doc = buildManuscript(
         {
           ...DEFAULT_CONFIG,
           language: lang,
-          targetWordCount: 50000,
+          size: 'small',
+          seed: 42,
           includeScholarlyApparatus: true,
         },
         plates
       );
-      // Trim to 3 sections for fast 7-emitter smoke test while exercising front matter + chapters
-      const compactDoc = { ...doc, sections: doc.sections.slice(0, 3) };
 
-      const rtf = emitFullRtf(compactDoc);
+      const rtf = emitFullRtf(doc);
       expect(rtf.startsWith('{\\rtf1')).toBe(true);
 
-      const html = emitFullHtml(compactDoc);
-      expect(html).toContain(`lang="${compactDoc.metadata.language}"`);
+      const html = emitFullHtml(doc);
+      expect(html).toContain(`lang="${doc.metadata.language}"`);
 
-      const md = emitFullMarkdown(compactDoc);
+      const md = emitFullMarkdown(doc);
       expect(md.length).toBeGreaterThan(500);
 
-      const txt = emitFullText(compactDoc);
+      const txt = emitFullText(doc);
       expect(txt.length).toBeGreaterThan(500);
 
-      const docxBytes = await emitFullDocxBlob(compactDoc);
+      const docxBytes = await emitFullDocxBlob(doc);
       const docxZip = await JSZip.loadAsync(docxBytes);
       expect(docxZip.file('word/document.xml')).not.toBeNull();
 
-      const odtBytes = await emitFullOdtBlob(compactDoc);
+      const odtBytes = await emitFullOdtBlob(doc);
       const odtZip = await JSZip.loadAsync(odtBytes);
       expect(odtZip.file('content.xml')).not.toBeNull();
 
-      const epubBytes = await emitFullEpubBlob(compactDoc);
+      const epubBytes = await emitFullEpubBlob(doc);
       const epubZip = await JSZip.loadAsync(epubBytes);
       expect(epubZip.file('OEBPS/content.opf')).not.toBeNull();
-
-      const report = runEReaderPreflight('kindle', compactDoc);
-      expect(report.toolName).toBe('Kindle Previewer');
-      expect(report.checks.length).toBeGreaterThan(4);
     }
   );
 });

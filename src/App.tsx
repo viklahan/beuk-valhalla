@@ -1,329 +1,809 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { AuthGate } from './components/AuthGate';
-import { ChronologyTimelineView } from './components/ChronologyTimelineView';
-import { ConfigRail } from './components/ConfigRail';
-import { ContinuityAuditView } from './components/ContinuityAuditView';
-import { CoverageMatrix } from './components/CoverageMatrix';
-import { EReaderStudioView } from './components/EReaderStudioView';
-import { ExportStatusBar } from './components/ExportStatusBar';
-import { PreviewWorkspace } from './components/PreviewWorkspace';
-import { SaasApiPortalView } from './components/SaasApiPortalView';
-import { SeriesContinuityView } from './components/SeriesContinuityView';
-import { SourceInspector } from './components/SourceInspector';
-import { TopBar, WorkspaceView } from './components/TopBar';
-import {
-  DEFAULT_FEATURE_FLAGS,
-  DEFAULT_LLM_PROVIDERS,
-  fetchFeatureFlags,
-  fetchLlmProviders,
-  type FeatureFlagsResponse,
-  type LlmProvidersResponse,
-} from './lib/apiClient';
-import {
-  exportMultiFormatZipSuite,
-  exportSeriesBoxSetZip,
-  exportSingleFormat,
-} from './engine/bundleExporter';
-import { DEFAULT_CANON_MD } from './engine/canonSource';
-import {
-  type ImportedDocumentMeta,
-  type ImportedManuscriptResult,
-} from './engine/documentImporter';
-import { buildManuscript, DEFAULT_CONFIG } from './engine/manuscriptBuilder';
-import {
-  getInitialArchivalPlates,
-  loadFullResArchivalPlates,
-} from './engine/plateSynthesizer';
-import { getVolumeInfo } from './engine/seriesData';
-import {
+import React, { useEffect, useMemo, useState } from 'react';
+import type { BookManifest } from './engine/manifestGenerator';
+import type {
+  CorpusSize,
   ExportFormatId,
-  ExportProgress,
-  GeometricPlate,
-  InspectorFormatId,
-  ManuscriptDocument,
+  ManuscriptLanguage,
   SeriesVolumeNumber,
-  StressTestConfig,
 } from './types/manuscript';
 
+interface ApiLanguageItem {
+  code: ManuscriptLanguage;
+  bcp47: string;
+  direction: 'ltr' | 'rtl';
+  englishLabel: string;
+  nativeLabel: string;
+  scriptTag: string;
+  scriptFamily: string;
+  region: 'european' | 'indian-scheduled' | 'asian-middle-eastern';
+}
+
+interface GeneratedBookEntry {
+  slug: string;
+  manifestId: string;
+  manifestUrl: string;
+  totalBytes: number;
+  manifest: BookManifest;
+}
+
+interface CanonValidationSummary {
+  ok: boolean;
+  checkedCharacters: number;
+  checkedEvents: number;
+  auditedManuscriptChapters: number;
+  errorCount: number;
+  warningCount: number;
+}
+
+const ALL_FORMATS: ExportFormatId[] = ['docx', 'rtf', 'odt', 'html', 'md', 'txt', 'epub'];
+
+function formatBytes(bytes: number): string {
+  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+  if (bytes >= 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${bytes} B`;
+}
+
 export default function App() {
-  const [config, setConfig] = useState<StressTestConfig>(DEFAULT_CONFIG);
-  const [activeView, setActiveView] = useState<WorkspaceView>('preview');
-  const [activeChapterId, setActiveChapterId] = useState<string>('ch-01');
-  const [inspectorFormat, setInspectorFormat] = useState<InspectorFormatId>('rtf');
-  const [highlightBlockId, setHighlightBlockId] = useState<string | null>(null);
-  const [canonMarkdown, setCanonMarkdown] = useState<string>(DEFAULT_CANON_MD);
-  const [importedDoc, setImportedDoc] = useState<ManuscriptDocument | null>(null);
-  const [importedMeta, setImportedMeta] = useState<ImportedDocumentMeta | null>(null);
-  const [exportProgress, setExportProgress] = useState<ExportProgress>({
-    status: 'idle',
-    stageLabel: '',
-    percent: 0,
+  const [languages, setLanguages] = useState<ApiLanguageItem[]>([]);
+  const [search, setSearch] = useState('');
+  const [selectedLangs, setSelectedLangs] = useState<ManuscriptLanguage[]>(['en', 'ar', 'hi', 'ja']);
+  const [size, setSize] = useState<CorpusSize>('small');
+  const [seed, setSeed] = useState<number>(42);
+  const [volumeNumber, setVolumeNumber] = useState<SeriesVolumeNumber>(1);
+  const [formats, setFormats] = useState<Record<ExportFormatId, boolean>>({
+    docx: true,
+    rtf: true,
+    odt: true,
+    html: true,
+    md: true,
+    txt: true,
+    epub: true,
+  });
+  const [features, setFeatures] = useState({
+    includeFootnotes: true,
+    includeNestedTables: true,
+    includeDeepBullets: true,
+    includeEmbeddedPlates: true,
+    includeScholarlyApparatus: true,
+    includeUnicodeEdgeCases: true,
+    includeDropCaps: true,
+    includeRunningHeaders: true,
   });
 
-  // PUBLIC-HOOK: feature-flags — Fetch runtime flags once at startup so features can be toggled without a frontend rebuild.
-  const [features, setFeatures] = useState<FeatureFlagsResponse>(DEFAULT_FEATURE_FLAGS);
-  const [llmStatus, setLlmStatus] = useState<LlmProvidersResponse>(DEFAULT_LLM_PROVIDERS);
-
-  const refreshLlmStatus = useCallback(() => {
-    void fetchLlmProviders().then((loadedProviders) => {
-      setLlmStatus(loadedProviders);
-    });
-  }, []);
-
-  // Render immediately with static archival JPEG URLs, then hydrate full-res raw bytes for exports
-  const [plates, setPlates] = useState<GeometricPlate[]>(() => getInitialArchivalPlates());
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [isDownloading, setIsDownloading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [books, setBooks] = useState<GeneratedBookEntry[]>([]);
+  const [activeBookIdx, setActiveBookIdx] = useState(0);
+  const [activeTab, setActiveTab] = useState<'overview' | 'sections' | 'limitations' | 'json'>('overview');
+  const [expandedSectionId, setExpandedSectionId] = useState<string | null>(null);
+  const [copiedJson, setCopiedJson] = useState(false);
+  const [canonStatus, setCanonStatus] = useState<CanonValidationSummary | null>(null);
+  const [isCheckingCanon, setIsCheckingCanon] = useState(false);
 
   useEffect(() => {
-    let mounted = true;
-    void loadFullResArchivalPlates().then((loaded) => {
-      if (mounted) setPlates(loaded);
-    });
-    void fetchFeatureFlags().then((loadedFlags) => {
-      if (mounted) setFeatures(loadedFlags);
-    });
-    void fetchLlmProviders().then((loadedProviders) => {
-      if (mounted) setLlmStatus(loadedProviders);
-    });
-    return () => {
-      mounted = false;
-    };
+    fetch('/api/v1/languages')
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
+      })
+      .then((data) => {
+        if (Array.isArray(data.languages)) {
+          setLanguages(data.languages);
+        }
+      })
+      .catch((err) => {
+        setErrorMsg(`Failed to load language registry: ${err instanceof Error ? err.message : String(err)}`);
+      });
   }, []);
 
-  // Build unified 50,000+ word semantic manuscript AST for the active series volume
-  const builtInDoc = useMemo(() => buildManuscript(config, plates), [config, plates]);
-  const doc = importedDoc ?? builtInDoc;
+  const filteredLanguages = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return languages;
+    return languages.filter(
+      (l) =>
+        l.code.toLowerCase().includes(q) ||
+        l.bcp47.toLowerCase().includes(q) ||
+        l.englishLabel.toLowerCase().includes(q) ||
+        l.nativeLabel.toLowerCase().includes(q) ||
+        l.scriptFamily.toLowerCase().includes(q)
+    );
+  }, [languages, search]);
 
-  const activeSection = useMemo(
-    () => doc.sections.find((s) => s.id === activeChapterId) || doc.sections[0],
-    [doc.sections, activeChapterId]
+  const groupedLanguages = useMemo(() => {
+    return {
+      european: filteredLanguages.filter((l) => l.region === 'european'),
+      indian: filteredLanguages.filter((l) => l.region === 'indian-scheduled'),
+      asianMe: filteredLanguages.filter((l) => l.region === 'asian-middle-eastern'),
+    };
+  }, [filteredLanguages]);
+
+  const selectedFormats = useMemo(
+    () => ALL_FORMATS.filter((f) => formats[f]),
+    [formats]
   );
 
-  const isExporting = exportProgress.status === 'compiling';
+  const cliCommand = useMemo(() => {
+    const langArg = selectedLangs.length === 58 ? 'all' : selectedLangs.join(',') || 'en';
+    const fmtArg =
+      selectedFormats.length === ALL_FORMATS.length
+        ? ''
+        : ` --formats ${selectedFormats.join(',')}`;
+    const volArg = volumeNumber !== 1 ? ` --volume ${volumeNumber}` : '';
+    return `npx valhalla generate --lang ${langArg} --size ${size} --seed ${seed}${volArg}${fmtArg} --out ./corpus`;
+  }, [selectedLangs, selectedFormats, size, seed, volumeNumber]);
 
-  const handleImportManuscript = (result: ImportedManuscriptResult) => {
-    setImportedDoc(result.document);
-    setImportedMeta(result.meta);
-    setActiveChapterId(result.document.sections[0]?.id || 'ch-01');
-    setHighlightBlockId(null);
-  };
-
-  const handleClearImportedManuscript = () => {
-    setImportedDoc(null);
-    setImportedMeta(null);
-    setActiveChapterId('ch-01');
-    setHighlightBlockId(null);
-  };
-
-  const handleDownloadSuite = () => {
-    if (isExporting) return;
-    if (importedDoc) {
-      void exportMultiFormatZipSuite(importedDoc, setExportProgress);
-      return;
-    }
-    if (config.boxSetVolumes.length > 1) {
-      void exportSeriesBoxSetZip(
-        config,
-        config.boxSetVolumes,
-        plates,
-        setExportProgress,
-        canonMarkdown
-      );
-    } else {
-      const targetVol = config.boxSetVolumes[0] || config.volumeNumber;
-      const targetDoc =
-        targetVol === config.volumeNumber
-          ? builtInDoc
-          : buildManuscript({ ...config, volumeNumber: targetVol }, plates);
-      void exportMultiFormatZipSuite(targetDoc, setExportProgress);
-    }
-  };
-
-  const handleExportBoxSet = () => {
-    if (isExporting) return;
-    void exportSeriesBoxSetZip(
-      config,
-      config.boxSetVolumes,
-      plates,
-      setExportProgress,
-      canonMarkdown
+  const toggleLanguage = (code: ManuscriptLanguage) => {
+    setSelectedLangs((prev) =>
+      prev.includes(code) ? prev.filter((c) => c !== code) : [...prev, code]
     );
   };
 
-  const handleDownloadSingle = (format: ExportFormatId) => {
-    if (isExporting) return;
-    void exportSingleFormat(doc, format, setExportProgress);
-  };
+  const buildPayload = (responseType: 'json' | 'zip') => ({
+    languages: selectedLangs,
+    size,
+    seed: Number.isFinite(seed) ? Math.trunc(seed) : 42,
+    volumeNumber,
+    formats: selectedFormats,
+    features,
+    responseType,
+  });
 
-  const handleSelectChapter = (chapterId: string) => {
-    setActiveChapterId(chapterId);
-    setHighlightBlockId(null);
-  };
-
-  const handleJumpToPreview = (chapterId: string, blockId?: string) => {
-    setActiveChapterId(chapterId);
-    setHighlightBlockId(blockId || null);
-    setActiveView('preview');
-  };
-
-  const handleJumpToVolumeChapter = (
-    volume: SeriesVolumeNumber,
-    chapterId: string,
-    blockId?: string
-  ) => {
-    if (!importedDoc) {
-      setConfig((prev) => (prev.volumeNumber === volume ? prev : { ...prev, volumeNumber: volume }));
+  const handleGenerateManifests = async () => {
+    if (selectedLangs.length === 0) {
+      setErrorMsg('Select at least one language.');
+      return;
     }
-    setActiveChapterId(chapterId);
-    setHighlightBlockId(blockId || null);
-    setActiveView('preview');
+    if (selectedFormats.length === 0) {
+      setErrorMsg('Select at least one output format.');
+      return;
+    }
+
+    setErrorMsg(null);
+    setIsGenerating(true);
+    try {
+      const res = await fetch('/api/v1/manuscript/export', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(buildPayload('json')),
+      });
+      const body = await res.json();
+      if (!res.ok) {
+        throw new Error(body.error || `HTTP ${res.status}`);
+      }
+      setBooks(body.books || []);
+      setActiveBookIdx(0);
+      setExpandedSectionId(null);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : String(err));
+    } finally {
+      setIsGenerating(false);
+    }
   };
 
-  const handleToggleBoxSetVolume = (volume: SeriesVolumeNumber) => {
-    setConfig((prev) => {
-      const exists = prev.boxSetVolumes.includes(volume);
-      if (exists && prev.boxSetVolumes.length === 1) return prev;
-      const next = exists
-        ? prev.boxSetVolumes.filter((v) => v !== volume)
-        : ([...prev.boxSetVolumes, volume].sort((a, b) => a - b) as SeriesVolumeNumber[]);
-      return { ...prev, boxSetVolumes: next };
-    });
+  const handleDownloadZip = async () => {
+    if (selectedLangs.length === 0 || selectedFormats.length === 0) {
+      setErrorMsg('Select at least one language and one format.');
+      return;
+    }
+
+    setErrorMsg(null);
+    setIsDownloading(true);
+    try {
+      const res = await fetch('/api/v1/manuscript/export', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(buildPayload('zip')),
+      });
+      if (!res.ok) {
+        const errBody = await res.json().catch(() => ({}));
+        throw new Error(errBody.error || `HTTP ${res.status}`);
+      }
+      const blob = await res.blob();
+      const label = selectedLangs.length === 1 ? selectedLangs[0] : `${selectedLangs.length}langs`;
+      const filename = `valhalla-vol${volumeNumber}-${label}-${size}-seed${seed}.zip`;
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : String(err));
+    } finally {
+      setIsDownloading(false);
+    }
   };
 
-  const handleJumpToInspector = (chapterId: string, format: InspectorFormatId) => {
-    setActiveChapterId(chapterId);
-    setInspectorFormat(format);
-    setActiveView('inspector');
+  const handleRunCanonValidate = async () => {
+    setIsCheckingCanon(true);
+    setErrorMsg(null);
+    try {
+      const res = await fetch('/api/v1/editorial/canon-validate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          language: selectedLangs[0] || 'en',
+          size,
+          seed: Number.isFinite(seed) ? Math.trunc(seed) : 42,
+          volumeNumber,
+          validateManuscript: true,
+        }),
+      });
+      const body = await res.json();
+      if (!res.ok) throw new Error(body.error || `HTTP ${res.status}`);
+      setCanonStatus({
+        ok: Boolean(body.ok),
+        checkedCharacters: body.report?.checkedCharacters ?? 0,
+        checkedEvents: body.report?.checkedEvents ?? 0,
+        auditedManuscriptChapters: body.report?.auditedManuscriptChapters ?? 0,
+        errorCount: body.report?.errorCount ?? 0,
+        warningCount: body.report?.warningCount ?? 0,
+      });
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : String(err));
+    } finally {
+      setIsCheckingCanon(false);
+    }
   };
 
-  const downloadLabel = importedMeta
-    ? 'Download Imported (.zip)'
-    : config.boxSetVolumes.length > 1
-    ? `Download Box Set (${config.boxSetVolumes.length} Vols .zip)`
-    : `Download Vol. ${getVolumeInfo(config.boxSetVolumes[0] || config.volumeNumber).roman} (.zip)`;
+  const activeBook = books[activeBookIdx] ?? null;
+  const activeManifestJson = useMemo(
+    () => (activeBook ? JSON.stringify(activeBook.manifest, null, 2) : ''),
+    [activeBook]
+  );
+
+  const handleCopyJson = async () => {
+    if (!activeManifestJson) return;
+    try {
+      await navigator.clipboard.writeText(activeManifestJson);
+      setCopiedJson(true);
+      setTimeout(() => setCopiedJson(false), 1800);
+    } catch {
+      setCopiedJson(false);
+    }
+  };
+
+  const handleDownloadManifestJson = () => {
+    if (!activeBook) return;
+    const blob = new Blob([activeManifestJson + '\n'], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${activeBook.slug}-manifest.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+  };
 
   return (
-    <AuthGate publicMode={features.publicMode} authMode={features.authMode}>
-      <div className="min-h-screen flex flex-col bg-[#F8F8F6] text-[#18181B]">
-        <TopBar
-          activeView={activeView}
-          onSelectView={setActiveView}
-          onDownloadSuite={handleDownloadSuite}
-          downloadLabel={downloadLabel}
-          isExporting={isExporting}
-          llmStatus={llmStatus}
-        />
+    <div className="vh-shell">
+      <header className="vh-header">
+        <div className="vh-brand">
+          <h1>Beuk Valhalla</h1>
+          <p>
+            Deterministic test-corpus generator for Beuk — 58 languages, 7 formats, ground-truth{' '}
+            <span className="vh-mono">manifest.json</span>, local-only (127.0.0.1).
+          </p>
+        </div>
+        <div className="vh-header-actions">
+          <button
+            type="button"
+            className="vh-btn vh-btn-sm"
+            onClick={handleRunCanonValidate}
+            disabled={isCheckingCanon}
+          >
+            {isCheckingCanon ? 'Checking Canon…' : 'Run Canon Self-Check'}
+          </button>
+          <a className="vh-btn vh-btn-sm" href="/api/v1/openapi.json" target="_blank" rel="noreferrer">
+            OpenAPI JSON
+          </a>
+        </div>
+      </header>
 
-        <div className="flex flex-1 min-h-0">
-          <ConfigRail
-            doc={doc}
-            config={config}
-            activeChapterId={activeSection.id}
-            onChangeConfig={setConfig}
-            onSelectChapter={handleSelectChapter}
-            onOpenSeriesView={() => setActiveView('series')}
-            onOpenTimelineView={() => setActiveView('timeline')}
-            onOpenAuditView={() => setActiveView('audit')}
-          />
+      <main className="vh-main">
+        <aside className="vh-panel">
+          <h2 className="vh-section-title">1. Corpus Configuration</h2>
 
-          <main className="flex-1 flex min-w-0">
-            {(activeView === 'preview' || activeView === 'parity') && (
-              <PreviewWorkspace
-                doc={doc}
-                section={activeSection}
-                mode={activeView}
-                highlightBlockId={highlightBlockId}
-                onSelectChapter={handleSelectChapter}
-                onNavigateToTarget={handleJumpToPreview}
-                onDownloadSingle={handleDownloadSingle}
-                isExporting={isExporting}
-                readAloudEnabled={features.readAloud}
-                ttsCloudAvailable={features.ttsCloudAvailable}
+          <div className="vh-field">
+            <label className="vh-label">
+              Languages ({selectedLangs.length} selected of {languages.length || 58})
+            </label>
+            <div className="vh-presets">
+              <button
+                type="button"
+                className="vh-btn vh-btn-sm"
+                onClick={() => setSelectedLangs(['en', 'ar', 'hi', 'ja'])}
+              >
+                Sample (4)
+              </button>
+              <button
+                type="button"
+                className="vh-btn vh-btn-sm"
+                onClick={() => setSelectedLangs(['ar', 'he', 'fa', 'ur'])}
+              >
+                RTL (4)
+              </button>
+              <button
+                type="button"
+                className="vh-btn vh-btn-sm"
+                onClick={() => setSelectedLangs(['hi', 'bn', 'ta', 'ml', 'th', 'vi'])}
+              >
+                Complex Scripts (6)
+              </button>
+              <button
+                type="button"
+                className="vh-btn vh-btn-sm"
+                onClick={() => setSelectedLangs(['en'])}
+              >
+                EN Only
+              </button>
+              <button
+                type="button"
+                className="vh-btn vh-btn-sm"
+                onClick={() => setSelectedLangs([])}
+              >
+                Clear
+              </button>
+            </div>
+            <input
+              type="text"
+              className="vh-input"
+              placeholder="Filter by code, name, BCP-47, or script…"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              style={{ marginBottom: 8 }}
+            />
+            <div className="vh-lang-list">
+              {[
+                { title: `European (${groupedLanguages.european.length})`, items: groupedLanguages.european },
+                { title: `Indian Scheduled (${groupedLanguages.indian.length})`, items: groupedLanguages.indian },
+                { title: `Asian & Middle Eastern (${groupedLanguages.asianMe.length})`, items: groupedLanguages.asianMe },
+              ].map((group) =>
+                group.items.length > 0 ? (
+                  <div key={group.title}>
+                    <div className="vh-lang-group-label">{group.title}</div>
+                    {group.items.map((lang) => (
+                      <label key={lang.code} className="vh-check-item">
+                        <input
+                          type="checkbox"
+                          checked={selectedLangs.includes(lang.code)}
+                          onChange={() => toggleLanguage(lang.code)}
+                        />
+                        <span className="vh-mono" style={{ minWidth: 42, fontWeight: 600 }}>
+                          {lang.code}
+                        </span>
+                        <span>
+                          {lang.englishLabel}{' '}
+                          <span className="vh-muted">
+                            ({lang.bcp47} · {lang.direction.toUpperCase()})
+                          </span>
+                        </span>
+                      </label>
+                    ))}
+                  </div>
+                ) : null
+              )}
+            </div>
+          </div>
+
+          <div className="vh-field">
+            <label className="vh-label">Size</label>
+            <div className="vh-seg">
+              <button
+                type="button"
+                className={size === 'small' ? 'active' : ''}
+                onClick={() => setSize('small')}
+              >
+                small (3k–5k words)
+              </button>
+              <button
+                type="button"
+                className={size === 'full' ? 'active' : ''}
+                onClick={() => setSize('full')}
+              >
+                full (~55k words)
+              </button>
+            </div>
+          </div>
+
+          <div className="vh-field vh-grid-2">
+            <div>
+              <label className="vh-label" htmlFor="vh-seed">
+                Seed
+              </label>
+              <input
+                id="vh-seed"
+                type="number"
+                className="vh-input vh-mono"
+                value={seed}
+                onChange={(e) => setSeed(Number(e.target.value))}
               />
-            )}
+            </div>
+            <div>
+              <label className="vh-label" htmlFor="vh-volume">
+                Canon Volume
+              </label>
+              <select
+                id="vh-volume"
+                className="vh-select"
+                value={volumeNumber}
+                onChange={(e) => setVolumeNumber(Number(e.target.value) as SeriesVolumeNumber)}
+              >
+                <option value={1}>Volume I (Oct–Nov 1962)</option>
+                <option value={2}>Volume II (Nov–Dec 1962)</option>
+                <option value={3}>Volume III (Jan–Feb 1963)</option>
+              </select>
+            </div>
+          </div>
 
-            {activeView === 'ereaders' && (
-              <EReaderStudioView
-                doc={doc}
-                section={activeSection}
-                onSelectChapter={handleSelectChapter}
-                onDownloadSingle={handleDownloadSingle}
-                isExporting={isExporting}
-              />
-            )}
+          <div className="vh-field">
+            <label className="vh-label">Output Formats</label>
+            <div className="vh-grid-3">
+              {ALL_FORMATS.map((fmt) => (
+                <label key={fmt} className="vh-check-item">
+                  <input
+                    type="checkbox"
+                    checked={formats[fmt]}
+                    onChange={(e) =>
+                      setFormats((prev) => ({ ...prev, [fmt]: e.target.checked }))
+                    }
+                  />
+                  <span className="vh-mono">.{fmt}</span>
+                </label>
+              ))}
+            </div>
+          </div>
 
-          {activeView === 'series' && (
-            <SeriesContinuityView
-              config={config}
-              language={config.language}
-              onSelectVolume={(vol) => setConfig((prev) => ({ ...prev, volumeNumber: vol }))}
-              onToggleBoxSetVolume={handleToggleBoxSetVolume}
-              onJumpToVolumeChapter={handleJumpToVolumeChapter}
-              onOpenTimeline={() => setActiveView('timeline')}
-              onExportBoxSet={handleExportBoxSet}
-              isExporting={isExporting}
-            />
+          <div className="vh-field">
+            <label className="vh-label">Manuscript Features</label>
+            <div className="vh-grid-2">
+              {[
+                ['includeFootnotes', 'Footnotes'],
+                ['includeNestedTables', 'Nested tables'],
+                ['includeDeepBullets', 'Custom-mark lists'],
+                ['includeEmbeddedPlates', 'Archival plate(s)'],
+                ['includeScholarlyApparatus', 'Display equations'],
+                ['includeUnicodeEdgeCases', 'Bidi & NFC/NFD'],
+                ['includeDropCaps', 'Drop caps'],
+                ['includeRunningHeaders', 'Running headers'],
+              ].map(([key, label]) => (
+                <label key={key} className="vh-check-item">
+                  <input
+                    type="checkbox"
+                    checked={features[key as keyof typeof features]}
+                    onChange={(e) =>
+                      setFeatures((prev) => ({
+                        ...prev,
+                        [key]: e.target.checked,
+                      }))
+                    }
+                  />
+                  <span>{label}</span>
+                </label>
+              ))}
+            </div>
+          </div>
+
+          <div className="vh-actions">
+            <button
+              type="button"
+              className="vh-btn vh-btn-primary"
+              onClick={handleGenerateManifests}
+              disabled={isGenerating || isDownloading}
+            >
+              {isGenerating ? 'Generating Corpus & Manifest…' : 'Generate & Inspect Manifest'}
+            </button>
+            <button
+              type="button"
+              className="vh-btn"
+              onClick={handleDownloadZip}
+              disabled={isGenerating || isDownloading}
+            >
+              {isDownloading ? 'Packaging Deterministic ZIP…' : 'Download Deterministic Bundle (.zip)'}
+            </button>
+          </div>
+
+          <div className="vh-cli-box">
+            <div className="vh-muted" style={{ marginBottom: 3 }}>
+              Equivalent CLI command:
+            </div>
+            {cliCommand}
+          </div>
+        </aside>
+
+        <section>
+          {errorMsg && (
+            <div className="vh-notice err" style={{ marginBottom: 14 }}>
+              {errorMsg}
+            </div>
           )}
 
-          {activeView === 'timeline' && (
-            <ChronologyTimelineView
-              language={config.language}
-              doc={doc}
-              canonMarkdown={canonMarkdown}
-              onChangeCanonMarkdown={setCanonMarkdown}
-              onJumpToVolumeChapter={handleJumpToVolumeChapter}
-              onOpenAuditAgent={() => setActiveView('audit')}
-            />
+          {canonStatus && (
+            <div
+              className={`vh-notice ${canonStatus.ok ? 'ok' : 'err'}`}
+              style={{ marginBottom: 14 }}
+            >
+              Canon self-check ({canonStatus.ok ? 'PASS' : 'FAIL'}): audited{' '}
+              {canonStatus.checkedCharacters} characters, {canonStatus.checkedEvents} timeline events,
+              and {canonStatus.auditedManuscriptChapters} manuscript chapters —{' '}
+              {canonStatus.errorCount} errors, {canonStatus.warningCount} warnings.
+            </div>
           )}
 
-          {activeView === 'audit' && (
-            <ContinuityAuditView
-              doc={doc}
-              activeSection={activeSection}
-              baseConfig={config}
-              canonMarkdown={canonMarkdown}
-              onChangeCanonMarkdown={setCanonMarkdown}
-              onJumpToVolumeChapter={handleJumpToVolumeChapter}
-              onOpenPreview={() => setActiveView('preview')}
-              importedMeta={importedMeta}
-              onImportManuscript={handleImportManuscript}
-              onClearImportedManuscript={handleClearImportedManuscript}
-              llmStatus={llmStatus}
-              onRefreshLlmStatus={refreshLlmStatus}
-            />
-          )}
+          {!activeBook ? (
+            <div className="vh-panel">
+              <h2 className="vh-section-title">2. Ground-Truth Manifest Inspector</h2>
+              <p className="vh-muted" style={{ margin: '0 0 10px' }}>
+                Select languages, size (<span className="vh-mono">small</span> or{' '}
+                <span className="vh-mono">full</span>), seed, and features on the left, then click{' '}
+                <strong>Generate &amp; Inspect Manifest</strong> to view section counts, footnotes,
+                nested tables, lists, images, emphasis runs, format limitations, and SHA-256 hashes.
+              </p>
+              <p className="vh-muted" style={{ margin: 0, fontSize: 12.5 }}>
+                All generated text is machine-written test prose with fictional ISBNs flagged in{' '}
+                <span className="vh-mono">manifest.json</span>. Identical inputs always produce
+                byte-identical output files.
+              </p>
+            </div>
+          ) : (
+            <div className="vh-panel">
+              <div className="vh-book-bar">
+                <div>
+                  <h2 className="vh-section-title" style={{ marginBottom: 4 }}>
+                    2. Manifest Truth — {activeBook.manifest.title}
+                  </h2>
+                  <div className="vh-muted" style={{ fontSize: 12.5 }}>
+                    <span className="vh-mono">{activeBook.manifestId}</span> ·{' '}
+                    {activeBook.manifest.bcp47} ({activeBook.manifest.direction.toUpperCase()}) ·
+                    seed={activeBook.manifest.seed} · size={activeBook.manifest.size} ·{' '}
+                    {formatBytes(activeBook.totalBytes)} total
+                  </div>
+                </div>
 
-          {activeView === 'saas' && (
-            <SaasApiPortalView
-              llmStatus={llmStatus}
-              onRefreshLlmStatus={refreshLlmStatus}
-              onOpenAuditAgent={() => setActiveView('audit')}
-            />
-          )}
+                {books.length > 1 && (
+                  <div className="vh-row">
+                    {books.map((b, idx) => (
+                      <button
+                        key={b.manifestId}
+                        type="button"
+                        className={`vh-btn vh-btn-sm ${idx === activeBookIdx ? 'vh-btn-primary' : ''}`}
+                        onClick={() => {
+                          setActiveBookIdx(idx);
+                          setExpandedSectionId(null);
+                        }}
+                      >
+                        {b.manifest.languages[0]}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
 
-          {activeView === 'matrix' && (
-            <CoverageMatrix
-              doc={doc}
-              onJumpToPreview={handleJumpToPreview}
-              onJumpToInspector={handleJumpToInspector}
-            />
-          )}
+              <div className="vh-kpis">
+                <div className="vh-kpi">
+                  <div className="vh-kpi-label">Words (UAX #29)</div>
+                  <div className="vh-kpi-value">{activeBook.manifest.totals.words.toLocaleString()}</div>
+                </div>
+                <div className="vh-kpi">
+                  <div className="vh-kpi-label">Characters</div>
+                  <div className="vh-kpi-value">{activeBook.manifest.totals.characters.toLocaleString()}</div>
+                </div>
+                <div className="vh-kpi">
+                  <div className="vh-kpi-label">Sections</div>
+                  <div className="vh-kpi-value">{activeBook.manifest.totals.sections}</div>
+                </div>
+                <div className="vh-kpi">
+                  <div className="vh-kpi-label">Footnotes</div>
+                  <div className="vh-kpi-value">{activeBook.manifest.totals.footnotes}</div>
+                </div>
+                <div className="vh-kpi">
+                  <div className="vh-kpi-label">Tables / Nested</div>
+                  <div className="vh-kpi-value">
+                    {activeBook.manifest.totals.tables} / {activeBook.manifest.totals.nestedTables}
+                  </div>
+                </div>
+                <div className="vh-kpi">
+                  <div className="vh-kpi-label">Lists / Items</div>
+                  <div className="vh-kpi-value">
+                    {activeBook.manifest.totals.lists} / {activeBook.manifest.totals.listItems}
+                  </div>
+                </div>
+                <div className="vh-kpi">
+                  <div className="vh-kpi-label">Images / Eqns</div>
+                  <div className="vh-kpi-value">
+                    {activeBook.manifest.totals.images} / {activeBook.manifest.totals.equations}
+                  </div>
+                </div>
+                <div className="vh-kpi">
+                  <div className="vh-kpi-label">Emphasis Runs</div>
+                  <div className="vh-kpi-value">{activeBook.manifest.totals.emphasisRuns}</div>
+                </div>
+              </div>
 
-          {activeView === 'inspector' && (
-            <SourceInspector
-              doc={doc}
-              section={activeSection}
-              activeFormat={inspectorFormat}
-              onChangeFormat={setInspectorFormat}
-            />
-          )}
-        </main>
-      </div>
+              <div className="vh-tabs">
+                <button
+                  type="button"
+                  className={`vh-tab ${activeTab === 'overview' ? 'active' : ''}`}
+                  onClick={() => setActiveTab('overview')}
+                >
+                  Files &amp; SHA-256 ({activeBook.manifest.files.length})
+                </button>
+                <button
+                  type="button"
+                  className={`vh-tab ${activeTab === 'sections' ? 'active' : ''}`}
+                  onClick={() => setActiveTab('sections')}
+                >
+                  Sections &amp; Canonical Text ({activeBook.manifest.sections.length})
+                </button>
+                <button
+                  type="button"
+                  className={`vh-tab ${activeTab === 'limitations' ? 'active' : ''}`}
+                  onClick={() => setActiveTab('limitations')}
+                >
+                  Format Limitations
+                </button>
+                <button
+                  type="button"
+                  className={`vh-tab ${activeTab === 'json' ? 'active' : ''}`}
+                  onClick={() => setActiveTab('json')}
+                >
+                  Raw manifest.json
+                </button>
+              </div>
 
-        <ExportStatusBar
-          progress={exportProgress}
-          onDismiss={() => setExportProgress({ status: 'idle', stageLabel: '', percent: 0 })}
-        />
-      </div>
-    </AuthGate>
+              {activeTab === 'overview' && (
+                <div>
+                  <div className="vh-table-wrap">
+                    <table className="vh-table">
+                      <thead>
+                        <tr>
+                          <th>File</th>
+                          <th>Format</th>
+                          <th className="vh-num">Bytes</th>
+                          <th>SHA-256</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {activeBook.manifest.files.map((f) => (
+                          <tr key={f.filename}>
+                            <td className="vh-mono">{f.filename}</td>
+                            <td className="vh-mono">{f.format}</td>
+                            <td className="vh-num">{f.byteLength.toLocaleString()}</td>
+                            <td className="vh-mono" style={{ wordBreak: 'break-all' }}>
+                              {f.sha256}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  <div className="vh-notice" style={{ marginTop: 12 }}>
+                    <strong>Origin &amp; ISBN Disclosure:</strong>{' '}
+                    <span className="vh-mono">{activeBook.manifest.contentOrigin}</span> · ISBN{' '}
+                    <span className="vh-mono">{activeBook.manifest.isbn}</span> (
+                    <span className="vh-mono">isFictionalIsbn: {String(activeBook.manifest.isFictionalIsbn)}</span>
+                    ) · Scripts: {activeBook.manifest.scripts.join(', ')} · Normalization specimens:{' '}
+                    {activeBook.manifest.normalizationSpecimens.length}.
+                  </div>
+                </div>
+              )}
+
+              {activeTab === 'sections' && (
+                <div>
+                  <div className="vh-table-wrap">
+                    <table className="vh-table">
+                      <thead>
+                        <tr>
+                          <th>Section ID</th>
+                          <th>Kind</th>
+                          <th>Heading</th>
+                          <th className="vh-num">Words</th>
+                          <th className="vh-num">Chars</th>
+                          <th className="vh-num">Paras</th>
+                          <th>Text</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {activeBook.manifest.sections.map((sec) => (
+                          <React.Fragment key={sec.id}>
+                            <tr>
+                              <td className="vh-mono">{sec.id}</td>
+                              <td className="vh-mono">{sec.kind}</td>
+                              <td>{sec.heading}</td>
+                              <td className="vh-num">{sec.counts.words}</td>
+                              <td className="vh-num">{sec.counts.characters}</td>
+                              <td className="vh-num">{sec.counts.paragraphs}</td>
+                              <td>
+                                <button
+                                  type="button"
+                                  className="vh-btn vh-btn-sm"
+                                  onClick={() =>
+                                    setExpandedSectionId((cur) => (cur === sec.id ? null : sec.id))
+                                  }
+                                >
+                                  {expandedSectionId === sec.id ? 'Hide' : 'View NFC'}
+                                </button>
+                              </td>
+                            </tr>
+                            {expandedSectionId === sec.id && (
+                              <tr>
+                                <td colSpan={7}>
+                                  <div
+                                    className="vh-plain-preview"
+                                    dir={activeBook.manifest.direction}
+                                  >
+                                    {sec.canonicalPlainText}
+                                  </div>
+                                </td>
+                              </tr>
+                            )}
+                          </React.Fragment>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+
+              {activeTab === 'limitations' && (
+                <div className="vh-table-wrap">
+                  <table className="vh-table">
+                    <thead>
+                      <tr>
+                        <th>Format</th>
+                        <th>Cannot Carry</th>
+                        <th>Notes</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {Object.values(activeBook.manifest.formatLimitations).map((lim) => (
+                        <tr key={lim.format}>
+                          <td className="vh-mono" style={{ fontWeight: 700 }}>
+                            .{lim.format}
+                          </td>
+                          <td className="vh-mono">{lim.cannotCarry.join(', ')}</td>
+                          <td>{lim.notes}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+
+              {activeTab === 'json' && (
+                <div>
+                  <div className="vh-row" style={{ marginBottom: 10 }}>
+                    <button type="button" className="vh-btn vh-btn-sm" onClick={handleCopyJson}>
+                      {copiedJson ? 'Copied' : 'Copy JSON'}
+                    </button>
+                    <button
+                      type="button"
+                      className="vh-btn vh-btn-sm"
+                      onClick={handleDownloadManifestJson}
+                    >
+                      Download manifest.json
+                    </button>
+                    <a
+                      className="vh-btn vh-btn-sm"
+                      href={activeBook.manifestUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      Open {activeBook.manifestUrl}
+                    </a>
+                  </div>
+                  <pre className="vh-code-block">{activeManifestJson}</pre>
+                </div>
+              )}
+            </div>
+          )}
+        </section>
+      </main>
+    </div>
   );
 }

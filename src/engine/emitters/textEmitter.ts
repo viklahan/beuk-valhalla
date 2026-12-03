@@ -220,7 +220,7 @@ export function emitFullText(doc: ManuscriptDocument): string {
     doc.metadata.subtitle,
     `By ${doc.metadata.author} · ${doc.metadata.imprint} · ISBN ${doc.metadata.isbn}`,
     `Language: ${doc.metadata.language} · Direction: ${doc.metadata.direction.toUpperCase()}`,
-    `Words: ${doc.stats.totalWords.toLocaleString()} · Footnotes: ${doc.stats.totalFootnotes.toLocaleString()} · Equations: ${doc.stats.totalEquations} · Figures: ${doc.stats.totalFigures}`,
+    `Words: ${doc.stats.totalWords} · Footnotes: ${doc.stats.totalFootnotes} · Equations: ${doc.stats.totalEquations} · Figures: ${doc.stats.totalFigures}`,
     `Cross-Refs: ${doc.stats.totalCrossRefs} · Bibliography: ${doc.stats.totalBibliographyEntries} · Index Entries: ${doc.stats.totalIndexEntries} · Tables: ${doc.stats.totalTables}`,
     '═'.repeat(78),
     '',

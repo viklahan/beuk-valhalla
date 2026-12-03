@@ -387,7 +387,7 @@ export function emitFullHtml(doc: ManuscriptDocument): string {
   const tocLinks = doc.sections
     .map(
       (s) =>
-        `<li><a href="#${s.id}">${escapeXml(s.numberLabel)} — ${escapeXml(s.title)}</a> <span>(${s.wordCount.toLocaleString()} words)</span></li>`
+        `<li><a href="#${s.id}">${escapeXml(s.numberLabel)} — ${escapeXml(s.title)}</a> <span>(${s.wordCount} words)</span></li>`
     )
     .join('\n');
 
@@ -410,7 +410,7 @@ export function emitFullHtml(doc: ManuscriptDocument): string {
     <h1 class="title-main">${escapeXml(doc.metadata.title)}</h1>
     <p class="title-sub">${escapeXml(doc.metadata.subtitle)}</p>
     <p><strong>${escapeXml(doc.metadata.author)}</strong> · ${escapeXml(doc.metadata.imprint)} · ISBN ${escapeXml(doc.metadata.isbn)}</p>
-    <p class="c-muted">${doc.stats.totalWords.toLocaleString()} words · ${doc.stats.totalFootnotes} footnotes · ${doc.stats.totalTables} tables (${doc.stats.nestedTableCount} nested) · ${doc.stats.totalPlates} embedded plates</p>
+    <p class="c-muted">${doc.stats.totalWords} words · ${doc.stats.totalFootnotes} footnotes · ${doc.stats.totalTables} tables (${doc.stats.nestedTableCount} nested) · ${doc.stats.totalPlates} embedded plates</p>
   </header>
   <nav aria-label="Table of Contents">
     <h2>Contents</h2>

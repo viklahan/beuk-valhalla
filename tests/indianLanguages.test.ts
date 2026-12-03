@@ -12,7 +12,7 @@ import {
   NEW_INDIAN_LANGUAGE_CODES,
 } from '../src/engine/indianLanguagePacks';
 import { getLanguageOption, getLanguagePack } from '../src/engine/languagePacks';
-import { computeFleschKincaid } from '../src/engine/readability';
+import { generateBookManifest } from '../src/engine/manifestGenerator';
 import { getVolumeInfo, SERIES_TITLE_BY_LANG } from '../src/engine/seriesData';
 import type { ManuscriptLanguage } from '../src/types/manuscript';
 import {
@@ -94,14 +94,14 @@ describe('All 22 Eighth Schedule Indian Language Packs', () => {
     }
   );
 
-  it('computes positive readability metrics for unique Indian scripts (Meetei Mayek, Ol Chiki, Dravidian, Gurmukhi, Odia)', () => {
+  it('computes positive manifest counts for unique Indian scripts (Meetei Mayek, Ol Chiki, Dravidian, Gurmukhi, Odia)', () => {
     const sampleLangs: ManuscriptLanguage[] = ['ta', 'te', 'kn', 'ml', 'gu', 'pa', 'or', 'as', 'sa', 'mni', 'sat'];
     for (const lang of sampleLangs) {
       const doc = createFixtureDocument(lang, true);
-      const metrics = computeFleschKincaid(doc.sections, lang);
-      expect(metrics.wordsAnalyzed).toBeGreaterThan(0);
-      expect(metrics.sentencesAnalyzed).toBeGreaterThan(0);
-      expect(metrics.avgSyllablesPerWord).toBeGreaterThan(0);
+      const manifest = generateBookManifest(doc, []);
+      expect(manifest.totals.words).toBeGreaterThan(0);
+      expect(manifest.totals.characters).toBeGreaterThan(0);
+      expect(manifest.totals.paragraphs).toBeGreaterThan(0);
     }
   });
 });

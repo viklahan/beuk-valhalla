@@ -9,7 +9,7 @@ import { emitFullRtf, encodeRtfText } from '../src/engine/emitters/rtfEmitter';
 import { emitFullText } from '../src/engine/emitters/textEmitter';
 import { getLanguagePack, LANGUAGE_OPTIONS } from '../src/engine/languagePacks';
 import { buildManuscript, DEFAULT_CONFIG } from '../src/engine/manuscriptBuilder';
-import { computeFleschKincaid } from '../src/engine/readability';
+import { generateBookManifest } from '../src/engine/manifestGenerator';
 import { ALL_MANUSCRIPT_LANGUAGES, type ManuscriptLanguage } from '../src/types/manuscript';
 import { createFixtureDocument, createTestPlates } from './helpers/fixtureDoc';
 
@@ -93,8 +93,8 @@ describe('Full builder + all 7 emitters smoke test for every ManuscriptLanguage'
       expect(fullDoc.stats.totalWords).toBeGreaterThan(10000);
       expect(fullDoc.metadata.title).toBe(vol1.localizedTitle[lang] || pack.metadata.title);
 
-      const readability = computeFleschKincaid(fullDoc.sections.slice(0, 3), lang);
-      expect(readability.wordsAnalyzed).toBeGreaterThan(0);
+      const manifest = generateBookManifest(fullDoc, []);
+      expect(manifest.totals.words).toBeGreaterThan(10000);
 
       // Compact representative slice keeps all 7 emitters + ZIP checks fast across all 38 languages
       const doc = createFixtureDocument(lang, true);

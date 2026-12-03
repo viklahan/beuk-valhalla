@@ -1,0 +1,2182 @@
+{
+  "schemaVersion": "1.0.0",
+  "generatorVersion": "1.0.0",
+  "seed": 42,
+  "size": "small",
+  "volumeNumber": 1,
+  "title": "The Meridian Ledger",
+  "isbn": "978-1-96204-811-4",
+  "isFictionalIsbn": true,
+  "contentOrigin": "machine-generated-test-corpus",
+  "languages": [
+    "en"
+  ],
+  "bcp47": "en-US",
+  "scripts": [
+    "Latin",
+    "Arabic",
+    "Hebrew"
+  ],
+  "direction": "ltr",
+  "normalizationSpecimens": [
+    {
+      "id": "norm-nfc-nfd-01",
+      "sectionId": "app-b",
+      "blockId": "app-b-unicode-norm",
+      "nfcText": "café naïve résumé Łódź",
+      "nfcCodePoints": [
+        "U+0063",
+        "U+0061",
+        "U+0066",
+        "U+00E9",
+        "U+0020",
+        "U+006E",
+        "U+0061",
+        "U+00EF",
+        "U+0076",
+        "U+0065",
+        "U+0020",
+        "U+0072",
+        "U+00E9",
+        "U+0073",
+        "U+0075",
+        "U+006D",
+        "U+00E9",
+        "U+0020",
+        "U+0141",
+        "U+00F3",
+        "U+0064",
+        "U+017A"
+      ],
+      "nfdText": "café naïve résumé Lódź",
+      "nfdCodePoints": [
+        "U+0063",
+        "U+0061",
+        "U+0066",
+        "U+0065",
+        "U+0301",
+        "U+0020",
+        "U+006E",
+        "U+0061",
+        "U+0069",
+        "U+0308",
+        "U+0076",
+        "U+0065",
+        "U+0020",
+        "U+0072",
+        "U+0065",
+        "U+0301",
+        "U+0073",
+        "U+0075",
+        "U+006D",
+        "U+0065",
+        "U+0301",
+        "U+0020",
+        "U+004C",
+        "U+006F",
+        "U+0301",
+        "U+0064",
+        "U+007A",
+        "U+0301"
+      ],
+      "notes": "Canonical plain text in manifest sections is normalized to NFC; raw source files emit both NFC and NFD forms verbatim in this specimen block."
+    }
+  ],
+  "totals": {
+    "sections": 4,
+    "paragraphs": 123,
+    "words": 4146,
+    "characters": 27418,
+    "footnotes": 18,
+    "tables": 3,
+    "nestedTables": 1,
+    "lists": 2,
+    "listItems": 16,
+    "images": 1,
+    "sceneBreaks": 3,
+    "emphasisRuns": 140,
+    "equations": 2
+  },
+  "sections": [
+    {
+      "id": "front-matter",
+      "kind": "frontmatter",
+      "numberLabel": "Front Matter",
+      "heading": "Front Matter: Editorial Brief & Chronology · Vol. I",
+      "canonicalPlainText": "Editorial & Cross-Format Verification Brief — Book I of III\nThe Meridian Ledger (The Meridian Dossier Trilogy · Book I of III · 14 Oct – 19 Nov 1962 · ISBN 978-1-96204-811-4). is a full-scale 100,000+ word literary stress-test manuscript crafted to audit RTF, DOCX, ODT, HTML, Markdown, Plain Text, and EPUB 3.0 conversion engines under realistic editorial pressure. Every chapter unites strict Cold-War cartographic continuity with deep nested tables, four-level custom Unicode lists, monospaced teletype intercepts, epistolary correspondence, full-resolution archival photographs, and bidirectional footnotes.\nSeries Opening — Master Anchor Calendar & Interconnected Cast (Book I of III)\nVolume I initiates The Meridian Dossier Trilogy on 14 October 1962 in Vienna Stack IV. Every physical tell, wound, hidden artifact, and moral compromise introduced across Chapters I–XII carries directly into Volume II (The Counterfeit Meridian) and Volume III (The Zero Parallel) with zero convenient resets. Master Timeline Span: 14 Oct – 19 Nov 1962 (Vienna · Graz · Trieste · Venice · Gotthard · Zurich · Basel).\nTable 0.1 — Principal Operatives, Tells & Opening Station Coordinates — Vol. I Interconnected Continuity State\nOperative | Editorial Role | Tracked Habit / Tell | Opening Station\nHenrik Lindholm | Senior Cartographic Archivist · Official Archive Credentials (Compromised Ch. X) | Vienna → Gotthard → Zurich. Hairline left wrist fracture sustained boarding the Trieste steamer (Ch. III); severe sleep deficit. Carried: Engraved Brass Dividers (Vernier 14-B). | VIE-04\nMarta Kováč | Hydrographic Cryptanalyst & Courier · Valid Czechoslovak Hydrographic Pass (Flagged Ch. XI) | Brno → Trieste → Bern. Uninjured; chronic coastal cough from three nights on Molo Audace. Carried: Trieste Plate 14-B Rubbing. | TRS-07\nDr. Tomas Berek | Foundry Metallurgist & Type Conservator · Accredited Basel Type Foundry Conservator | Venice → Basel. Acid-stained thumbs from nitric alloy testing; otherwise intact. Carried: Brass Micrometer Caliper (0.01 mm). | BSL-08\nAgent Nadine Orell | Swiss Vault & Diplomatic Pouch Auditor · Senior Vault Auditor (Internal Review Opened Ch. XII) | Venice → Gotthard → Zurich. Uninjured; meticulous composure beginning to fray by Gotthard crossing. Carried: Silver Pocket Chronometer (0.5 s Drift Calibration). | ZRH-03\nInspector Emil Varga | Rail Freight & Border Examiner · Active Customs & Rail Freight Inspector | Graz → Basel → Gotthard. Bruised right knuckles from prying open a jammed Gotthard baggage car latch (Ch. IX). Carried: Backwards-Numbered Freight Seal Ledger. | GRZ-02",
+      "counts": {
+        "characters": 2601,
+        "words": 359,
+        "paragraphs": 11
+      }
+    },
+    {
+      "id": "ch-01",
+      "kind": "chapter",
+      "numberLabel": "Chapter I",
+      "heading": "Chapter I: The Copperplate Inventory at Ringstrasse",
+      "canonicalPlainText": "Before the morning tram cleared the frosted rails along the Ringstrasse, Henrik Lindholm unlocked the cedar map cabinet and verified that the brass seal on drawer fourteen had been turned a quarter-millimetre past its witness scratch.\n[Vol. I · Plant: Brass Dividers & Henrik’s First Protocol Breach] Series Seed (Vol I → III): Henrik Lindholm pockets his grandfather’s engraved brass dividers (0.03 mm vernier notch) and breaks Ringstrasse requisition rules for the first time—an act whose fallout drives Volumes II and III. Henrik Lindholm (Official Archive Credentials (Compromised Ch. X); active tell: Left-handed draftsman’s Prussian-blue ink smudge along the third knuckle; wears a linen splint on his left wrist after the Trieste pier altercation in Volume I.) carries Engraved Brass Dividers (Vernier 14-B) while coordinating with Marta Kováč.\nHenrik Lindholm spread the translucent survey sheet across the oak drafting table at Vienna, First District, weighing its corners with four cylindrical brass plumb weights so the damp air would not curl the linen backing. Every pencil tick along the western margin corresponded to a verified rail or maritime arrival logged in Express Rail 412 departing Südbahnhof at 11:05 CET (4h 35m to Graz), leaving no unbudgeted hours between border checkpoints. Across the table, Marta Kováč compared the engraved meridian scale against the engraved 1938 bathymetric plate of the Upper Adriatic, noting that a deliberate displacement of four seconds of arc—barely visible to an untrained reader—shifted the anchorage soundings by more than ninety metres.\n“An adversary who substitutes an entire chart invites immediate suspicion,” Marta Kováč remarked quietly, tapping the recto folio number with the flat of a bone folder. “Far cleaner to preserve the typography, mimic the paper grain, and falsify a single sounding column where no harbor pilot checks twice.” Henrik Lindholm entered the discrepancy under index VIE-04-REF-17, marking the earlier assumption as unverified corridor noise and replacing it with the confirmed barometric reading from station VIE-04.\nThe ledger entry did not rely on instinct or hearsay; each conclusion had to earn its place on the page through physical trace evidence. In the lower drawer of the registry desk lay three stamped receipts, a torn customs declaration from Vienna, First District, and a narrow slip of onionskin bearing an inked tally of ink-plate impressions. When Henrik Lindholm aligned the tally against the press-run schedule, two unaccounted proofs emerged between midnight and 03:40 CET.\n“Nothing vanishes from a properly kept print room. Even when a galley is pied and melted back into the pot, the impression it leaves in the pressman’s ink consumption log and the dampened rag paper stack remains legible to anyone patient enough to weigh the reams.”\n— Marginalia attributed to Dr. Tomas Berek, Inventory Folio I.3\nFollowing the bindery audit, Marta Kováč reviewed the Knowledge Matrix governing which stations had received the revised frequency schedule. Only two clerks in Vienna, First District held keys to the cipher drawer, yet the intercepted courier dispatch carried an amendment issued twelve hours before the diplomatic pouch arrived.\nOutside the archive windows, dusk settled over the stone cornices of Vienna, First District. Henrik Lindholm packed the folding brass magnifier, two unused sealing-wax sticks, and the engraved 1938 bathymetric plate of the Upper Adriatic into the oilcloth portfolio, verifying every item against the handoff inventory before snapping the strap shut.\nBefore departing, Henrik Lindholm drafted a concise confirmation slip in Courier-style block capitals and tucked it behind the spine lining of the station timetable. If Marta Kováč reached the exchange before sunrise, the slip would verify that the secondary transmitter remained locked to 4,812.5 kHz with an attenuation ceiling of −14 dBm.\nOn the second pass through the correspondence archive, Marta Kováč noticed a subtle quirk in the clerk’s marginal notations: whenever a shipment crossed an Alpine rail frontier, the scribe switched from standard Roman numerals to underlined Arabic digits (14, 27, 41), and inserted a dotted-underline check beneath the customs stamp (VERIFIED).\n“Notice the spacing after the em-dash,” Henrik Lindholm observed, sliding the loupe toward Marta Kováč. “In the authentic Vienna editions, the compositor sets closed em-dashes—like this—without hairline gaps, whereas the forged sheets insert wide word spaces around en-dashes.”\nEquation 1.1 — Geodetic Azimuth Convergence on the Bessel 1841 Ellipsoid: Δα = Δλ · sin(φₘ) + (Δλ³ / 12) · sin(φₘ) · cos²(φₘ) (1.1)\nUsed at Vienna Ringstraße archive (VIE-04) to verify meridian convergence across 16°22′ E.\nCross-reference verification: see Eq. (1.1), Figure 1.1, Table 1.1, see Chapter II — [Bessel 1841]; [Orell 1962].\nCOURIER INTERCEPT · VERIFIED | VIE-04-TLX-113 | Vienna, First District (VIE-04)\nFROM: HENRIK LINDHOLM / VIE-04\nTO:   MARTA KOVÁČ / NORTHBRIDGE\nSUBJ: the engraved 1938 bathymetric plate of the Upper Adriatic\nBODY: TRANSIT CONFIRMED (Express Rail 412 departing Südbahnhof at 11:05 CET (4h 35m to Graz)). THREE COPPERPLATE IMPRESSIONS CHECKED AGAINST MASTER FOUNDRY PROOF. TWO ANOMALIES FLAGGED IN SOUNDING COLUMN IV. RETAIN ORIGINAL SEALED ENVELOPE UNTIL RECONCILIATION.\nREDACTION: [COURIER ALIAS EXPUNGED BY PROTOCOL 7B] // END\nFigure 1.1 — Compact archival plate of the slate buckram ledger, folding brass magnifier, and compass-star wax seal — testing image import while keeping the 58-language small corpus compact. (Vienna, First District · VIE-04)\nTable 1.1 — Vienna, First District Chronology, Transit & Bearing Reconciliation (VIE-04)\nIndex | Operational Event & Location | Verification Evidence & Nested Audit | Time / Variance\nVIE-04-A | Primary Inspection — Vienna, First District | Examined the engraved 1938 bathymetric plate of the Upper Adriatic; cross-checked witness seal. | 00:45 hrs\nSecondary Witness — Marta Kováč | Confirmed chain-line spacing and ink density against Foundry Sheet IV. | ±0.02 mm\nVIE-04-B | Merged Corridor Summary: Express Rail 412 departing Südbahnhof at 11:05 CET (4h 35m to Graz) | ON CLOCK\nAxis | Delta (arcsec)\nLat. φ | +0.42″\nLon. λ | −3.85″\nOperational Verification Hierarchy — VIE-04\nPrimary Archival Audit (VIE-04): Verify physical integrity of the engraved 1938 bathymetric plate of the Upper Adriatic under raking light.\nPaper & Watermark Inspection: Confirm 115 gsm rag-cotton stock with vertical chain spacing at 26.5 mm.\nMicro-Typography Check: Audit ligatures (ﬁ, ﬂ, ﬃ), kerning pairs, and drop-cap baseline alignment.\nLevel-4 Terminal Leaf: Record variance in ±0.05 pt increments; reject any sheet showing photographic halftone dots.\nLevel-4 Cross-Check: Verify recto/verso folio alignment and outer-edge page numeral placement.\nChronological Anchor Audit: Validate Express Rail 412 departing Südbahnhof at 11:05 CET (4h 35m to Graz) against the master timetable.\nCustodial Handoff Protocol: Log active aliases, physical condition, and sealed dispatch weight prior to departure from Vienna, First District.\nDual-Signature Verification: Henrik Lindholm and Marta Kováč countersign duplicate slips in indelible ink.\nVienna, First District, Sunday, 14 October 1962 · 07:15 CET\nMy dear Marta,\nI am writing by hand before the night courier closes the canvas pouch, because the telegraph office here keeps carbon copies of every commercial cable longer than forty words. The examination of the engraved 1938 bathymetric plate of the Upper Adriatic confirmed our worst suspicion: someone with access to the original press matrices altered the meridian legend before the coastal edition reached the bindery.\nKeep the second brass key sewn inside your coat lining and do not trust any timetable that omits the customs dwell at the border. I will meet you at the next station listed in the Meridian Ledger once I have reconciled the final proofing sheet.\nWith utmost vigilance, Henrik Lindholm\nIntercept 01 — Cyrillic & Central European Diacritic Bearing Log (Cyrillic + Latin Extended-A/B)\nDecoded header: «Сектор Дунай — Меридиан 16°22′14″ в.д.» — cross-indexed by Marta Kováč (Brno / Łódź / Žilina / Győr) against plate № 14‑B with non‑breaking hyphenation.\nTests UTF-16 signed 16-bit escapes (\\u1057?), Latin Extended-A diacritics, guillemets, prime/double-prime symbols, numero sign, and non-breaking spaces/hyphens.\nI.1 The Foundry Impression Audit\nAt twenty minutes past the hour, the teletype receiver in the alcove clattered to life, feeding a narrow strip of buff paper across the wooden catch tray. Marta Kováč tore the strip cleanly along the brass serration bar and translated the five-figure cipher groups using the one-time transposition square assigned to station VIE-04. The message confirmed that an opposing bureau had cleared the dead drop six hours ahead of schedule because their maritime division needed authentic Trieste soundings before the winter convoy timetable locked at midnight.\nDuring dossier pass I.1.2, Henrik Lindholm set the vernier divider to exactly fourteen millimetres and walked its steel points across the coastal contour lines recorded at Vienna, First District. Every third meridian hatch showed a faint double-strike burr where an inexperienced engraver had attempted to deepen the copper trench without annealing the plate first. Beside the magnifier rested the engraved 1938 bathymetric plate of the Upper Adriatic, its linen edge still carrying the faint graphite smudge left by the archivist who had catalogued the drawer before the November embargo took effect. By cross-referencing the pressman’s ink requisition slip against the customs ledger for Express Rail 412 departing Südbahnhof at 11:05 CET (4h 35m to Graz), Henrik Lindholm established that only a ninety-minute window existed in which the counterfeit proof could have been dampened, pulled on a hand cylinder press, and dried flat enough to evade immediate detection at the frontier. (see Eq. (1.1); [Mercator 1569])",
+      "counts": {
+        "characters": 10017,
+        "words": 1553,
+        "paragraphs": 50
+      }
+    },
+    {
+      "id": "ch-02",
+      "kind": "chapter",
+      "numberLabel": "Chapter II",
+      "heading": "Chapter II: Manifests of the Graz Siding",
+      "canonicalPlainText": "Rain struck the iron canopy of Platform Two in steady vertical curtains while Inspector Emil Varga laid the carbon-copy manifest beside a brass vernier caliper and pointed without speaking to the altered kilogram column.\n[Vol. I · Plant: Varga’s Backwards Waybills & GRZ-02 Seal] Series Seed (Vol I → III): Inspector Emil Varga logs Graz freight waybills backwards to detect checksum tampering and flags an impossible GRZ-02 seal—planting the forensic thread that turns him from pursuer into ally in Volume II. Henrik Lindholm (Official Archive Credentials (Compromised Ch. X); active tell: Left-handed draftsman’s Prussian-blue ink smudge along the third knuckle; wears a linen splint on his left wrist after the Trieste pier altercation in Volume I.) carries Engraved Brass Dividers (Vernier 14-B) while coordinating with Inspector Emil Varga.\nHenrik Lindholm spread the translucent survey sheet across the oak drafting table at Graz, Mur Valley Depot, weighing its corners with four cylindrical brass plumb weights so the damp air would not curl the linen backing. Every pencil tick along the western margin corresponded to a verified rail or maritime arrival logged in Night Freight 88 south via Spielfeld border checkpoint (border dwell 52 minutes), leaving no unbudgeted hours between border checkpoints. Across the table, Inspector Emil Varga compared the engraved meridian scale against a wax-sealed freight bill carrying two conflicting tare weights, noting that a deliberate displacement of four seconds of arc—barely visible to an untrained reader—shifted the anchorage soundings by more than ninety metres.\n“An adversary who substitutes an entire chart invites immediate suspicion,” Inspector Emil Varga remarked quietly, tapping the recto folio number with the flat of a bone folder. “Far cleaner to preserve the typography, mimic the paper grain, and falsify a single sounding column where no harbor pilot checks twice.” Henrik Lindholm entered the discrepancy under index GRZ-02-REF-17, marking the earlier assumption as unverified corridor noise and replacing it with the confirmed barometric reading from station GRZ-02.\nThe ledger entry did not rely on instinct or hearsay; each conclusion had to earn its place on the page through physical trace evidence. In the lower drawer of the registry desk lay three stamped receipts, a torn customs declaration from Graz, Mur Valley Depot, and a narrow slip of onionskin bearing an inked tally of ink-plate impressions. When Henrik Lindholm aligned the tally against the press-run schedule, two unaccounted proofs emerged between midnight and 03:40 CET.\n“Nothing vanishes from a properly kept print room. Even when a galley is pied and melted back into the pot, the impression it leaves in the pressman’s ink consumption log and the dampened rag paper stack remains legible to anyone patient enough to weigh the reams.”\n— Marginalia attributed to Dr. Tomas Berek, Inventory Folio II.3\nFollowing the bindery audit, Inspector Emil Varga reviewed the Knowledge Matrix governing which stations had received the revised frequency schedule. Only two clerks in Graz, Mur Valley Depot held keys to the cipher drawer, yet the intercepted courier dispatch carried an amendment issued twelve hours before the diplomatic pouch arrived.\nOutside the archive windows, dusk settled over the stone cornices of Graz, Mur Valley Depot. Henrik Lindholm packed the folding brass magnifier, two unused sealing-wax sticks, and a wax-sealed freight bill carrying two conflicting tare weights into the oilcloth portfolio, verifying every item against the handoff inventory before snapping the strap shut.\nBefore departing, Henrik Lindholm drafted a concise confirmation slip in Courier-style block capitals and tucked it behind the spine lining of the station timetable. If Inspector Emil Varga reached the exchange before sunrise, the slip would verify that the secondary transmitter remained locked to 4,812.5 kHz with an attenuation ceiling of −14 dBm.\nOn the second pass through the correspondence archive, Inspector Emil Varga noticed a subtle quirk in the clerk’s marginal notations: whenever a shipment crossed an Alpine rail frontier, the scribe switched from standard Roman numerals to underlined Arabic digits (14, 27, 41), and inserted a dotted-underline check beneath the customs stamp (VERIFIED).\n“Notice the spacing after the em-dash,” Henrik Lindholm observed, sliding the loupe toward Inspector Emil Varga. “In the authentic Vienna editions, the compositor sets closed em-dashes—like this—without hairline gaps, whereas the forged sheets insert wide word spaces around en-dashes.”\nEquation 2.1 — Rail Gradient Barometric Altimetry over the Semmering Pass: h = (R · T₀ / g · M) · ln(P₀ / P) − κ · ΔT_rail (2.1)\nReconciles Graz freight-car waybill elevation stamps against Austrian Federal Railways timetables.\nCross-reference verification: see Eq. (2.1), Figure 2.1, Table 2.1, see Chapter I — [Helmert 1880]; [Varga 1959].\nCOURIER INTERCEPT · VERIFIED | GRZ-02-TLX-213 | Graz, Mur Valley Depot (GRZ-02)\nFROM: HENRIK LINDHOLM / GRZ-02\nTO:   INSPECTOR EMIL VARGA / NORTHBRIDGE\nSUBJ: a wax-sealed freight bill carrying two conflicting tare weights\nBODY: TRANSIT CONFIRMED (Night Freight 88 south via Spielfeld border checkpoint (border dwell 52 minutes)). THREE COPPERPLATE IMPRESSIONS CHECKED AGAINST MASTER FOUNDRY PROOF. TWO ANOMALIES FLAGGED IN SOUNDING COLUMN IV. RETAIN ORIGINAL SEALED ENVELOPE UNTIL RECONCILIATION.\nREDACTION: [COURIER ALIAS EXPUNGED BY PROTOCOL 7B] // END\nTable 2.1 — Graz, Mur Valley Depot Chronology, Transit & Bearing Reconciliation (GRZ-02)\nIndex | Operational Event & Location | Verification Evidence & Nested Audit | Time / Variance\nGRZ-02-A | Primary Inspection — Graz, Mur Valley Depot | Examined a wax-sealed freight bill carrying two conflicting tare weights; cross-checked witness seal. | 00:45 hrs\nSecondary Witness — Inspector Emil Varga | Confirmed chain-line spacing and ink density against Foundry Sheet IV. | ±0.02 mm\nGRZ-02-B | Merged Corridor Summary: Night Freight 88 south via Spielfeld border checkpoint (border dwell 52 minutes) | ON CLOCK\nOperational Verification Hierarchy — GRZ-02\nPrimary Archival Audit (GRZ-02): Verify physical integrity of a wax-sealed freight bill carrying two conflicting tare weights under raking light.\nPaper & Watermark Inspection: Confirm 115 gsm rag-cotton stock with vertical chain spacing at 26.5 mm.\nMicro-Typography Check: Audit ligatures (ﬁ, ﬂ, ﬃ), kerning pairs, and drop-cap baseline alignment.\nLevel-4 Terminal Leaf: Record variance in ±0.05 pt increments; reject any sheet showing photographic halftone dots.\nLevel-4 Cross-Check: Verify recto/verso folio alignment and outer-edge page numeral placement.\nChronological Anchor Audit: Validate Night Freight 88 south via Spielfeld border checkpoint (border dwell 52 minutes) against the master timetable.\nCustodial Handoff Protocol: Log active aliases, physical condition, and sealed dispatch weight prior to departure from Graz, Mur Valley Depot.\nDual-Signature Verification: Henrik Lindholm and Inspector Emil Varga countersign duplicate slips in indelible ink.\nGraz, Mur Valley Depot, Monday, 12 November 1962 · 15:40 CET\nMy dear Inspector,\nI am writing by hand before the night courier closes the canvas pouch, because the telegraph office here keeps carbon copies of every commercial cable longer than forty words. The examination of a wax-sealed freight bill carrying two conflicting tare weights confirmed our worst suspicion: someone with access to the original press matrices altered the meridian legend before the coastal edition reached the bindery.\nKeep the second brass key sewn inside your coat lining and do not trust any timetable that omits the customs dwell at the border. I will meet you at the next station listed in the Meridian Ledger once I have reconciled the final proofing sheet.\nWith utmost vigilance, Henrik Lindholm\nIntercept 02 — Classical Greek Surveying Formulae & Subscript Notation (Polytonic Greek + Math Operators)\nGeodetic azimuth drift: Δλ = arctan(sin α · tan φ) ≈ 0.0042 rad — annotated in margin as «τοπογραφικὴ ἀκρίβεια» with reference datum H0 = 103 m (≥ 99.94% confidence).\nVerifies polytonic Greek, mathematical symbols (Δ, ≈, ≥, ·), inline monospace runs, and paired superscript/subscript baseline shifts.\nII.1 Cipher Frequency & Relay Verification\nDuring dossier pass II.1.1, Henrik Lindholm set the vernier divider to exactly fourteen millimetres and walked its steel points across the coastal contour lines recorded at Graz, Mur Valley Depot. Every third meridian hatch showed a faint double-strike burr where an inexperienced engraver had attempted to deepen the copper trench without annealing the plate first. Beside the magnifier rested a wax-sealed freight bill carrying two conflicting tare weights, its linen edge still carrying the faint graphite smudge left by the archivist who had catalogued the drawer before the November embargo took effect. By cross-referencing the pressman’s ink requisition slip against the customs ledger for Night Freight 88 south via Spielfeld border checkpoint (border dwell 52 minutes), Henrik Lindholm established that only a ninety-minute window existed in which the counterfeit proof could have been dampened, pulled on a hand cylinder press, and dried flat enough to evade immediate detection at the frontier.\nInspector Emil Varga leaned forward over the green baize desk lamp and checked column 2 of the station register. Unlike the careless commercial prints sold in harbor kiosks, this specimen preserved the exact 11-point old-style serif proportions, balanced verso-to-recto margins, and even the hairline rules framing the tidal footnotes. Yet a human eye trained in foundry practice could still catch the forgery: the italic ampersand leaned two degrees steeper than the Zurich punchcutter’s matrix, and the superscript numeral 2 sat half a point too high above the cap height. “Whoever financed this plate hired a first-rate typesetter,” Inspector Emil Varga murmured, entering confirmation code GRZ-02-11 into the ledger, “and still forgot that copper remembers the hand that cut it.” (see Eq. (2.1); [Kováč 1960])",
+      "counts": {
+        "characters": 10151,
+        "words": 1556,
+        "paragraphs": 46
+      }
+    },
+    {
+      "id": "app-b",
+      "kind": "appendix",
+      "numberLabel": "Appendix B",
+      "heading": "Appendix B: Typography, Unicode Surrogate & Parity Verification Suite",
+      "canonicalPlainText": "B.1 Cross-Platform Typography & Inline Stacking Torture Bench\nNested style stress sequence: Plain → Bold → Italic → Bold-Italic → Bold-Italic-Underline → Strikethrough-Accent → Small Caps Lead-In → ALL CAPS DISPATCH → Monospace_Token_0xFF → H2SO4 · E = mc2.\nSpecimen U-01 — Pan-European Diacritics, Cyrillic & Polytonic Greek (BMP Multilingual Stress)\nLatin Extended: Příliš žluťoučký kůň úpěl ďábelské ódy · Zażółć gęślą jaźń · Crème brûlée · Façade · Übergrößenträger. Cyrillic: Съешь же ещё этих мягких французских булок, да выпей чаю. Greek: Τὰ πάντα ῥεῖ καὶ οὐδὲν μένει — Δφ = 14°28′51″.\nValidates Windows-1252 fallback escaping vs. Unicode \\uN? codepoints across RTF 1.9, XML UTF-8, and EPUB XHTML.\nSpecimen U-02 — Devanagari (Hindi & Marathi), CJK, Bidirectional RTL & SMP Surrogates (Devanagari + CJK + BiDi + U+10000+ SMP)\nHindi (Devanagari): अध्याय १ — क्षत्रिय, ज्ञानेश्वर, प्रक्षेपण एवं सूक्ष्ममापी सत्यापन। Marathi (Devanagari): प्रकरण १ — अभिलेखीय पडताळणी, ळ-कार व ऱ्हास नोंदवही। Chinese & Japanese (CJK): 子午线档案录・第一章 / 活版印刷と電子書籍組版の整合性試験。 Arabic RTL: مختبر التحقق من تنسيق الكتب الرقمية لعام ١٩٦٢ · SMP Surrogates: 𝒜ℬ𝒞 𝕏𝕐ℤ 𝕬𝕭𝕮 𝄞 🜁 ❖ ❦ ❧\nConfirms converters preserve Devanagari conjuncts/virama, CJK wrapping, BiDi RTL, and 4-byte UTF-8 / UTF-16 surrogate pairs.\nNative Script Stress Specimen (EN — Latin) (Latin)\nArchival copperplate proofing verifies em-dashes—and en-dashes (1962–1963)—alongside typographic ligatures (ﬁle, ﬂow, oﬃcial) and section marks (§14).\nTypographic ligatures, dashes, smart quotes, and technical symbols\nLTR-to-RTL bidi check: Station log endorsed as ⁧أرشيف الخرائط البحرية — ميناء ترييستي⁩ and verified against Levant folio ⁧תִּיק מִיפּוּי יַמִּי 408⁩ with H2O datum and 103 m precision.\n⁧تأكيد الإحداثيات البحرية ضمن السجل المرجعي ⁩⁦MERIDIAN-VIE-04 / ISO-1962-11-14⁩⁧ مع مطابقة النسخة الأصلية بدقة كاملة.⁩\nUnicode Normalization Pair (NFC vs. NFD Combining Marks) (NFC + NFD Combining Diacritics)\nNFC precomposed: café naïve résumé Łódź · NFD decomposed: café naïve résumé Lódź.\nContains identical visible Latin diacritics encoded once in NFC (precomposed) and once in NFD (base letter + combining mark) to test importer normalization behavior.",
+      "counts": {
+        "characters": 2170,
+        "words": 320,
+        "paragraphs": 16
+      }
+    }
+  ],
+  "footnotes": [
+    {
+      "id": "fn-1",
+      "number": 1,
+      "text": "Chapter I Chronological Anchor: Sunday, 14 October 1962 · 07:15 CET · Vienna, First District. Transit verified: Express Rail 412 departing Südbahnhof at 11:05 CET (4h 35m to Graz).",
+      "reference": {
+        "sectionId": "ch-01",
+        "paragraphIndex": 0,
+        "charOffset": 234
+      }
+    },
+    {
+      "id": "fn-2",
+      "number": 2,
+      "text": "Archival Cross-Reference (VIE-04/01): Verified against the Northbridge Master Chronology; transit delta audited to ±2 minutes under the One Clock protocol.",
+      "reference": {
+        "sectionId": "ch-01",
+        "paragraphIndex": 2,
+        "charOffset": 451
+      }
+    },
+    {
+      "id": "fn-3",
+      "number": 3,
+      "text": "Typographic Audit Note: Original manuscript specimen employs 11 pt serif body prose with 1.42× leading and strict widow/orphan suppression.",
+      "reference": {
+        "sectionId": "ch-01",
+        "paragraphIndex": 4,
+        "charOffset": 475
+      }
+    },
+    {
+      "id": "fn-4",
+      "number": 4,
+      "text": "Chain-of-Custody Entry: Item logged as the engraved 1938 bathymetric plate of the Upper Adriatic; physical condition unchanged since previous volume handoff.",
+      "reference": {
+        "sectionId": "ch-01",
+        "paragraphIndex": 8,
+        "charOffset": 349
+      }
+    },
+    {
+      "id": "fn-5",
+      "number": 5,
+      "text": "Cartographic Precision Remark: Triangulation residual measured at σ = 0.018″ across three fixed benchmarks; see Appendix A for full nested matrix reconciliation.",
+      "reference": {
+        "sectionId": "ch-01",
+        "paragraphIndex": 10,
+        "charOffset": 344
+      }
+    },
+    {
+      "id": "fn-6",
+      "number": 6,
+      "text": "Foundry Matrix Note: Punch depth 0.88 mm; alloy Sb 12.4% per Eq. (8.1).",
+      "reference": {
+        "sectionId": "ch-01",
+        "paragraphIndex": 14,
+        "charOffset": 113
+      }
+    },
+    {
+      "id": "fn-7",
+      "number": 7,
+      "text": "Teletype Provenance (VIE-04): Transmitted via 5-unit Baudot wire; monospaced Courier styling preserved across formats.",
+      "reference": {
+        "sectionId": "ch-01",
+        "paragraphIndex": 18,
+        "charOffset": 63
+      }
+    },
+    {
+      "id": "fn-8",
+      "number": 8,
+      "text": "Table 1.1 Audit Note: Anchored inside a merged table cell to stress-test converter footnote extraction from tabular markup.",
+      "reference": {
+        "sectionId": "ch-01",
+        "paragraphIndex": 22,
+        "charOffset": 230
+      }
+    },
+    {
+      "id": "fn-9",
+      "number": 9,
+      "text": "Custom List Marker Note: Uses four distinct Unicode glyphs (◆, ◇, ❧, ▸) declared in RTF \\listtable and OOXML numbering.xml.",
+      "reference": {
+        "sectionId": "ch-01",
+        "paragraphIndex": 31,
+        "charOffset": 139
+      }
+    },
+    {
+      "id": "fn-10",
+      "number": 10,
+      "text": "Chapter II Chronological Anchor: Monday, 12 November 1962 · 15:40 CET · Graz, Mur Valley Depot. Transit verified: Night Freight 88 south via Spielfeld border checkpoint (border dwell 52 minutes).",
+      "reference": {
+        "sectionId": "ch-02",
+        "paragraphIndex": 0,
+        "charOffset": 220
+      }
+    },
+    {
+      "id": "fn-11",
+      "number": 11,
+      "text": "Archival Cross-Reference (GRZ-02/01): Verified against the Northbridge Master Chronology; transit delta audited to ±2 minutes under the One Clock protocol.",
+      "reference": {
+        "sectionId": "ch-02",
+        "paragraphIndex": 2,
+        "charOffset": 464
+      }
+    },
+    {
+      "id": "fn-12",
+      "number": 12,
+      "text": "Typographic Audit Note: Original manuscript specimen employs 11 pt serif body prose with 1.42× leading and strict widow/orphan suppression.",
+      "reference": {
+        "sectionId": "ch-02",
+        "paragraphIndex": 4,
+        "charOffset": 475
+      }
+    },
+    {
+      "id": "fn-13",
+      "number": 13,
+      "text": "Chain-of-Custody Entry: Item logged as a wax-sealed freight bill carrying two conflicting tare weights; physical condition unchanged since previous volume handoff.",
+      "reference": {
+        "sectionId": "ch-02",
+        "paragraphIndex": 8,
+        "charOffset": 355
+      }
+    },
+    {
+      "id": "fn-14",
+      "number": 14,
+      "text": "Cartographic Precision Remark: Triangulation residual measured at σ = 0.018″ across three fixed benchmarks; see Appendix A for full nested matrix reconciliation.",
+      "reference": {
+        "sectionId": "ch-02",
+        "paragraphIndex": 10,
+        "charOffset": 353
+      }
+    },
+    {
+      "id": "fn-15",
+      "number": 15,
+      "text": "Geodetic Verification: Azimuth residual Δα = 0.054″; derived via Eq. (2.2).",
+      "reference": {
+        "sectionId": "ch-02",
+        "paragraphIndex": 14,
+        "charOffset": 113
+      }
+    },
+    {
+      "id": "fn-16",
+      "number": 16,
+      "text": "Teletype Provenance (GRZ-02): Transmitted via 5-unit Baudot wire; monospaced Courier styling preserved across formats.",
+      "reference": {
+        "sectionId": "ch-02",
+        "paragraphIndex": 18,
+        "charOffset": 69
+      }
+    },
+    {
+      "id": "fn-17",
+      "number": 17,
+      "text": "Table 2.1 Audit Note: Anchored inside a merged table cell to stress-test converter footnote extraction from tabular markup.",
+      "reference": {
+        "sectionId": "ch-02",
+        "paragraphIndex": 21,
+        "charOffset": 236
+      }
+    },
+    {
+      "id": "fn-18",
+      "number": 18,
+      "text": "Custom List Marker Note: Uses four distinct Unicode glyphs (◆, ◇, ❧, ▸) declared in RTF \\listtable and OOXML numbering.xml.",
+      "reference": {
+        "sectionId": "ch-02",
+        "paragraphIndex": 27,
+        "charOffset": 145
+      }
+    }
+  ],
+  "tables": [
+    {
+      "id": "tbl-fm-roster",
+      "sectionId": "front-matter",
+      "caption": "Table 0.1 — Principal Operatives, Tells & Opening Station Coordinates — Vol. I Interconnected Continuity State",
+      "rows": 6,
+      "columns": 4,
+      "cellTexts": [
+        [
+          "Operative",
+          "Editorial Role",
+          "Tracked Habit / Tell",
+          "Opening Station"
+        ],
+        [
+          "Henrik Lindholm",
+          "Senior Cartographic Archivist · Official Archive Credentials (Compromised Ch. X)",
+          "Vienna → Gotthard → Zurich. Hairline left wrist fracture sustained boarding the Trieste steamer (Ch. III); severe sleep deficit. Carried: Engraved Brass Dividers (Vernier 14-B).",
+          "VIE-04"
+        ],
+        [
+          "Marta Kováč",
+          "Hydrographic Cryptanalyst & Courier · Valid Czechoslovak Hydrographic Pass (Flagged Ch. XI)",
+          "Brno → Trieste → Bern. Uninjured; chronic coastal cough from three nights on Molo Audace. Carried: Trieste Plate 14-B Rubbing.",
+          "TRS-07"
+        ],
+        [
+          "Dr. Tomas Berek",
+          "Foundry Metallurgist & Type Conservator · Accredited Basel Type Foundry Conservator",
+          "Venice → Basel. Acid-stained thumbs from nitric alloy testing; otherwise intact. Carried: Brass Micrometer Caliper (0.01 mm).",
+          "BSL-08"
+        ],
+        [
+          "Agent Nadine Orell",
+          "Swiss Vault & Diplomatic Pouch Auditor · Senior Vault Auditor (Internal Review Opened Ch. XII)",
+          "Venice → Gotthard → Zurich. Uninjured; meticulous composure beginning to fray by Gotthard crossing. Carried: Silver Pocket Chronometer (0.5 s Drift Calibration).",
+          "ZRH-03"
+        ],
+        [
+          "Inspector Emil Varga",
+          "Rail Freight & Border Examiner · Active Customs & Rail Freight Inspector",
+          "Graz → Basel → Gotthard. Bruised right knuckles from prying open a jammed Gotthard baggage car latch (Ch. IX). Carried: Backwards-Numbered Freight Seal Ledger.",
+          "GRZ-02"
+        ]
+      ],
+      "nestedTables": []
+    },
+    {
+      "id": "ch-01-table-1",
+      "sectionId": "ch-01",
+      "caption": "Table 1.1 — Vienna, First District Chronology, Transit & Bearing Reconciliation (VIE-04)",
+      "rows": 4,
+      "columns": 4,
+      "cellTexts": [
+        [
+          "Index",
+          "Operational Event & Location",
+          "Verification Evidence & Nested Audit",
+          "Time / Variance"
+        ],
+        [
+          "VIE-04-A",
+          "Primary Inspection — Vienna, First District",
+          "Examined the engraved 1938 bathymetric plate of the Upper Adriatic; cross-checked witness seal.",
+          "00:45 hrs"
+        ],
+        [
+          "Secondary Witness — Marta Kováč",
+          "Confirmed chain-line spacing and ink density against Foundry Sheet IV.",
+          "±0.02 mm"
+        ],
+        [
+          "VIE-04-B",
+          "Merged Corridor Summary: Express Rail 412 departing Südbahnhof at 11:05 CET (4h 35m to Graz)",
+          "ON CLOCK"
+        ]
+      ],
+      "nestedTables": [
+        {
+          "row": 1,
+          "col": 2,
+          "id": "ch-01-nested-tbl",
+          "rows": 3,
+          "columns": 2,
+          "cellTexts": [
+            [
+              "Axis",
+              "Delta (arcsec)"
+            ],
+            [
+              "Lat. φ",
+              "+0.42″"
+            ],
+            [
+              "Lon. λ",
+              "−3.85″"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ch-02-table-1",
+      "sectionId": "ch-02",
+      "caption": "Table 2.1 — Graz, Mur Valley Depot Chronology, Transit & Bearing Reconciliation (GRZ-02)",
+      "rows": 4,
+      "columns": 4,
+      "cellTexts": [
+        [
+          "Index",
+          "Operational Event & Location",
+          "Verification Evidence & Nested Audit",
+          "Time / Variance"
+        ],
+        [
+          "GRZ-02-A",
+          "Primary Inspection — Graz, Mur Valley Depot",
+          "Examined a wax-sealed freight bill carrying two conflicting tare weights; cross-checked witness seal.",
+          "00:45 hrs"
+        ],
+        [
+          "Secondary Witness — Inspector Emil Varga",
+          "Confirmed chain-line spacing and ink density against Foundry Sheet IV.",
+          "±0.02 mm"
+        ],
+        [
+          "GRZ-02-B",
+          "Merged Corridor Summary: Night Freight 88 south via Spielfeld border checkpoint (border dwell 52 minutes)",
+          "ON CLOCK"
+        ]
+      ],
+      "nestedTables": []
+    }
+  ],
+  "lists": [
+    {
+      "id": "ch-01-list-1",
+      "sectionId": "ch-01",
+      "title": "Operational Verification Hierarchy — VIE-04",
+      "items": [
+        {
+          "id": "ch-01-li-1-1",
+          "depth": 0,
+          "marker": "◆",
+          "text": "Primary Archival Audit (VIE-04): Verify physical integrity of the engraved 1938 bathymetric plate of the Upper Adriatic under raking light."
+        },
+        {
+          "id": "ch-01-li-1-1a",
+          "depth": 1,
+          "marker": "◇",
+          "text": "Paper & Watermark Inspection: Confirm 115 gsm rag-cotton stock with vertical chain spacing at 26.5 mm."
+        },
+        {
+          "id": "ch-01-li-1-1a1",
+          "depth": 2,
+          "marker": "❧",
+          "text": "Micro-Typography Check: Audit ligatures (ﬁ, ﬂ, ﬃ), kerning pairs, and drop-cap baseline alignment."
+        },
+        {
+          "id": "ch-01-li-1-1a1i",
+          "depth": 3,
+          "marker": "▸",
+          "text": "Level-4 Terminal Leaf: Record variance in ±0.05 pt increments; reject any sheet showing photographic halftone dots."
+        },
+        {
+          "id": "ch-01-li-1-1a1ii",
+          "depth": 3,
+          "marker": "▸",
+          "text": "Level-4 Cross-Check: Verify recto/verso folio alignment and outer-edge page numeral placement."
+        },
+        {
+          "id": "ch-01-li-1-1b",
+          "depth": 1,
+          "marker": "◇",
+          "text": "Chronological Anchor Audit: Validate Express Rail 412 departing Südbahnhof at 11:05 CET (4h 35m to Graz) against the master timetable."
+        },
+        {
+          "id": "ch-01-li-1-2",
+          "depth": 0,
+          "marker": "◆",
+          "text": "Custodial Handoff Protocol: Log active aliases, physical condition, and sealed dispatch weight prior to departure from Vienna, First District."
+        },
+        {
+          "id": "ch-01-li-1-2a",
+          "depth": 1,
+          "marker": "◇",
+          "text": "Dual-Signature Verification: Henrik Lindholm and Marta Kováč countersign duplicate slips in indelible ink."
+        }
+      ]
+    },
+    {
+      "id": "ch-02-list-1",
+      "sectionId": "ch-02",
+      "title": "Operational Verification Hierarchy — GRZ-02",
+      "items": [
+        {
+          "id": "ch-02-li-1-1",
+          "depth": 0,
+          "marker": "◆",
+          "text": "Primary Archival Audit (GRZ-02): Verify physical integrity of a wax-sealed freight bill carrying two conflicting tare weights under raking light."
+        },
+        {
+          "id": "ch-02-li-1-1a",
+          "depth": 1,
+          "marker": "◇",
+          "text": "Paper & Watermark Inspection: Confirm 115 gsm rag-cotton stock with vertical chain spacing at 26.5 mm."
+        },
+        {
+          "id": "ch-02-li-1-1a1",
+          "depth": 2,
+          "marker": "❧",
+          "text": "Micro-Typography Check: Audit ligatures (ﬁ, ﬂ, ﬃ), kerning pairs, and drop-cap baseline alignment."
+        },
+        {
+          "id": "ch-02-li-1-1a1i",
+          "depth": 3,
+          "marker": "▸",
+          "text": "Level-4 Terminal Leaf: Record variance in ±0.05 pt increments; reject any sheet showing photographic halftone dots."
+        },
+        {
+          "id": "ch-02-li-1-1a1ii",
+          "depth": 3,
+          "marker": "▸",
+          "text": "Level-4 Cross-Check: Verify recto/verso folio alignment and outer-edge page numeral placement."
+        },
+        {
+          "id": "ch-02-li-1-1b",
+          "depth": 1,
+          "marker": "◇",
+          "text": "Chronological Anchor Audit: Validate Night Freight 88 south via Spielfeld border checkpoint (border dwell 52 minutes) against the master timetable."
+        },
+        {
+          "id": "ch-02-li-1-2",
+          "depth": 0,
+          "marker": "◆",
+          "text": "Custodial Handoff Protocol: Log active aliases, physical condition, and sealed dispatch weight prior to departure from Graz, Mur Valley Depot."
+        },
+        {
+          "id": "ch-02-li-1-2a",
+          "depth": 1,
+          "marker": "◇",
+          "text": "Dual-Signature Verification: Henrik Lindholm and Inspector Emil Varga countersign duplicate slips in indelible ink."
+        }
+      ]
+    }
+  ],
+  "images": [
+    {
+      "plateId": "plate-05",
+      "file": "images/plate-05-meridian-seal-small.jpg",
+      "alt": "Overhead documentary still-life photograph of a slate-blue linen-bound ledger on dark walnut wood with an antique brass loupe, fountain pen, and crimson compass-star wax seal.",
+      "caption": "Compact archival plate of the slate buckram ledger, folding brass magnifier, and compass-star wax seal — testing image import while keeping the 58-language small corpus compact. (Vienna, First District · VIE-04)",
+      "figureNumber": "Figure 1.1",
+      "sectionId": "ch-01",
+      "blockIndex": 15,
+      "width": 320,
+      "height": 320,
+      "byteLength": 16540,
+      "sha256": "4dd329c2d03072372eb50aa0ee169cec1cdbcf9822fba92a97528cfaf11a50d6"
+    }
+  ],
+  "sceneBreaks": [
+    {
+      "sectionId": "front-matter",
+      "blockIndex": 5,
+      "glyph": "❦   ❧   ❦"
+    },
+    {
+      "sectionId": "ch-01",
+      "blockIndex": 7,
+      "glyph": "❦   ❧   ❦"
+    },
+    {
+      "sectionId": "ch-02",
+      "blockIndex": 7,
+      "glyph": "❦   ❧   ❦"
+    }
+  ],
+  "emphasisRuns": [
+    {
+      "sectionId": "front-matter",
+      "paragraphIndex": 1,
+      "charOffset": 0,
+      "length": 20,
+      "text": "The Meridian Ledger ",
+      "styles": [
+        "bold"
+      ]
+    },
+    {
+      "sectionId": "front-matter",
+      "paragraphIndex": 1,
+      "charOffset": 20,
+      "length": 96,
+      "text": "(The Meridian Dossier Trilogy · Book I of III · 14 Oct – 19 Nov 1962 · ISBN 978-1-96204-811-4). ",
+      "styles": [
+        "italic"
+      ]
+    },
+    {
+      "sectionId": "front-matter",
+      "paragraphIndex": 3,
+      "charOffset": 309,
+      "length": 106,
+      "text": "Master Timeline Span: 14 Oct – 19 Nov 1962 (Vienna · Graz · Trieste · Venice · Gotthard · Zurich · Basel).",
+      "styles": [
+        "bold"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 0,
+      "charOffset": 0,
+      "length": 23,
+      "text": "Before the morning tram",
+      "styles": [
+        "smallCaps"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 1,
+      "charOffset": 0,
+      "length": 66,
+      "text": "[Vol. I · Plant: Brass Dividers & Henrik’s First Protocol Breach] ",
+      "styles": [
+        "bold"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 1,
+      "charOffset": 291,
+      "length": 16,
+      "text": "Henrik Lindholm ",
+      "styles": [
+        "bold"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 1,
+      "charOffset": 604,
+      "length": 12,
+      "text": "Marta Kováč.",
+      "styles": [
+        "italic"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 2,
+      "charOffset": 327,
+      "length": 67,
+      "text": "Express Rail 412 departing Südbahnhof at 11:05 CET (4h 35m to Graz)",
+      "styles": [
+        "italic"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 3,
+      "charOffset": 118,
+      "length": 5,
+      "text": "recto",
+      "styles": [
+        "italic"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 3,
+      "charOffset": 359,
+      "length": 13,
+      "text": "VIE-04-REF-17",
+      "styles": [
+        "mono"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 3,
+      "charOffset": 408,
+      "length": 25,
+      "text": "unverified corridor noise",
+      "styles": [
+        "strike"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 3,
+      "charOffset": 502,
+      "length": 6,
+      "text": "VIE-04",
+      "styles": [
+        "bold"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 4,
+      "charOffset": 238,
+      "length": 22,
+      "text": "Vienna, First District",
+      "styles": [
+        "bold"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 4,
+      "charOffset": 465,
+      "length": 9,
+      "text": "03:40 CET",
+      "styles": [
+        "mono"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 7,
+      "charOffset": 54,
+      "length": 16,
+      "text": "Knowledge Matrix",
+      "styles": [
+        "smallCaps"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 9,
+      "charOffset": 73,
+      "length": 28,
+      "text": "Courier-style block capitals",
+      "styles": [
+        "bold",
+        "italic"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 9,
+      "charOffset": 290,
+      "length": 11,
+      "text": "4,812.5 kHz",
+      "styles": [
+        "mono"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 9,
+      "charOffset": 333,
+      "length": 7,
+      "text": "−14 dBm",
+      "styles": [
+        "mono"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 10,
+      "charOffset": 256,
+      "length": 2,
+      "text": "14",
+      "styles": [
+        "underline"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 10,
+      "charOffset": 260,
+      "length": 2,
+      "text": "27",
+      "styles": [
+        "underline"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 10,
+      "charOffset": 264,
+      "length": 2,
+      "text": "41",
+      "styles": [
+        "underline"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 10,
+      "charOffset": 334,
+      "length": 8,
+      "text": "VERIFIED",
+      "styles": [
+        "dottedUnderline"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 14,
+      "charOffset": 0,
+      "length": 30,
+      "text": "Cross-reference verification: ",
+      "styles": [
+        "bold"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 16,
+      "charOffset": 0,
+      "length": 6,
+      "text": "FROM: ",
+      "styles": [
+        "bold",
+        "mono"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 16,
+      "charOffset": 6,
+      "length": 24,
+      "text": "HENRIK LINDHOLM / VIE-04",
+      "styles": [
+        "mono"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 17,
+      "charOffset": 0,
+      "length": 6,
+      "text": "TO:   ",
+      "styles": [
+        "bold",
+        "mono"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 17,
+      "charOffset": 6,
+      "length": 25,
+      "text": "MARTA KOVÁČ / NORTHBRIDGE",
+      "styles": [
+        "mono"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 18,
+      "charOffset": 0,
+      "length": 6,
+      "text": "SUBJ: ",
+      "styles": [
+        "bold",
+        "mono"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 18,
+      "charOffset": 6,
+      "length": 57,
+      "text": "the engraved 1938 bathymetric plate of the Upper Adriatic",
+      "styles": [
+        "mono"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 19,
+      "charOffset": 0,
+      "length": 6,
+      "text": "BODY: ",
+      "styles": [
+        "bold",
+        "mono"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 19,
+      "charOffset": 6,
+      "length": 255,
+      "text": "TRANSIT CONFIRMED (Express Rail 412 departing Südbahnhof at 11:05 CET (4h 35m to Graz)). THREE COPPERPLATE IMPRESSIONS CHECKED AGAINST MASTER FOUNDRY PROOF. TWO ANOMALIES FLAGGED IN SOUNDING COLUMN IV. RETAIN ORIGINAL SEALED ENVELOPE UNTIL RECONCILIATION.",
+      "styles": [
+        "mono"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 20,
+      "charOffset": 0,
+      "length": 11,
+      "text": "REDACTION: ",
+      "styles": [
+        "bold",
+        "mono"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 20,
+      "charOffset": 11,
+      "length": 39,
+      "text": "[COURIER ALIAS EXPUNGED BY PROTOCOL 7B]",
+      "styles": [
+        "strike",
+        "mono"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 20,
+      "charOffset": 50,
+      "length": 7,
+      "text": " // END",
+      "styles": [
+        "mono"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 31,
+      "charOffset": 0,
+      "length": 33,
+      "text": "Primary Archival Audit (VIE-04): ",
+      "styles": [
+        "bold"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 32,
+      "charOffset": 0,
+      "length": 30,
+      "text": "Paper & Watermark Inspection: ",
+      "styles": [
+        "italic"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 33,
+      "charOffset": 0,
+      "length": 24,
+      "text": "Micro-Typography Check: ",
+      "styles": [
+        "smallCaps"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 33,
+      "charOffset": 41,
+      "length": 7,
+      "text": "ﬁ, ﬂ, ﬃ",
+      "styles": [
+        "mono"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 34,
+      "charOffset": 0,
+      "length": 23,
+      "text": "Level-4 Terminal Leaf: ",
+      "styles": [
+        "bold"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 34,
+      "charOffset": 42,
+      "length": 8,
+      "text": "±0.05 pt",
+      "styles": [
+        "mono"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 35,
+      "charOffset": 0,
+      "length": 21,
+      "text": "Level-4 Cross-Check: ",
+      "styles": [
+        "bold"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 36,
+      "charOffset": 0,
+      "length": 28,
+      "text": "Chronological Anchor Audit: ",
+      "styles": [
+        "italic"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 37,
+      "charOffset": 0,
+      "length": 28,
+      "text": "Custodial Handoff Protocol: ",
+      "styles": [
+        "bold"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 38,
+      "charOffset": 0,
+      "length": 29,
+      "text": "Dual-Signature Verification: ",
+      "styles": [
+        "italic"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 41,
+      "charOffset": 0,
+      "length": 195,
+      "text": "I am writing by hand before the night courier closes the canvas pouch, because the telegraph office here keeps carbon copies of every commercial cable longer than forty words. The examination of ",
+      "styles": [
+        "italic"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 41,
+      "charOffset": 195,
+      "length": 57,
+      "text": "the engraved 1938 bathymetric plate of the Upper Adriatic",
+      "styles": [
+        "bold",
+        "italic"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 41,
+      "charOffset": 252,
+      "length": 158,
+      "text": " confirmed our worst suspicion: someone with access to the original press matrices altered the meridian legend before the coastal edition reached the bindery.",
+      "styles": [
+        "italic"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 42,
+      "charOffset": 0,
+      "length": 180,
+      "text": "Keep the second brass key sewn inside your coat lining and do not trust any timetable that omits the customs dwell at the border. I will meet you at the next station listed in the ",
+      "styles": [
+        "italic"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 42,
+      "charOffset": 180,
+      "length": 15,
+      "text": "Meridian Ledger",
+      "styles": [
+        "italic",
+        "smallCaps"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 42,
+      "charOffset": 195,
+      "length": 49,
+      "text": " once I have reconciled the final proofing sheet.",
+      "styles": [
+        "italic"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 45,
+      "charOffset": 0,
+      "length": 16,
+      "text": "Decoded header: ",
+      "styles": [
+        "bold"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 45,
+      "charOffset": 16,
+      "length": 40,
+      "text": "«Сектор Дунай — Меридиан 16°22′14″ в.д.»",
+      "styles": [
+        "italic"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 48,
+      "charOffset": 325,
+      "length": 6,
+      "text": "VIE-04",
+      "styles": [
+        "bold"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 49,
+      "charOffset": 394,
+      "length": 57,
+      "text": "the engraved 1938 bathymetric plate of the Upper Adriatic",
+      "styles": [
+        "italic"
+      ]
+    },
+    {
+      "sectionId": "ch-01",
+      "paragraphIndex": 49,
+      "charOffset": 690,
+      "length": 67,
+      "text": "Express Rail 412 departing Südbahnhof at 11:05 CET (4h 35m to Graz)",
+      "styles": [
+        "bold"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 0,
+      "charOffset": 0,
+      "length": 20,
+      "text": "Rain struck the iron",
+      "styles": [
+        "smallCaps"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 1,
+      "charOffset": 0,
+      "length": 59,
+      "text": "[Vol. I · Plant: Varga’s Backwards Waybills & GRZ-02 Seal] ",
+      "styles": [
+        "bold"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 1,
+      "charOffset": 290,
+      "length": 16,
+      "text": "Henrik Lindholm ",
+      "styles": [
+        "bold"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 1,
+      "charOffset": 603,
+      "length": 21,
+      "text": "Inspector Emil Varga.",
+      "styles": [
+        "italic"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 2,
+      "charOffset": 327,
+      "length": 80,
+      "text": "Night Freight 88 south via Spielfeld border checkpoint (border dwell 52 minutes)",
+      "styles": [
+        "italic"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 3,
+      "charOffset": 127,
+      "length": 5,
+      "text": "recto",
+      "styles": [
+        "italic"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 3,
+      "charOffset": 368,
+      "length": 13,
+      "text": "GRZ-02-REF-17",
+      "styles": [
+        "mono"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 3,
+      "charOffset": 417,
+      "length": 25,
+      "text": "unverified corridor noise",
+      "styles": [
+        "strike"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 3,
+      "charOffset": 511,
+      "length": 6,
+      "text": "GRZ-02",
+      "styles": [
+        "bold"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 4,
+      "charOffset": 238,
+      "length": 22,
+      "text": "Graz, Mur Valley Depot",
+      "styles": [
+        "bold"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 4,
+      "charOffset": 465,
+      "length": 9,
+      "text": "03:40 CET",
+      "styles": [
+        "mono"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 7,
+      "charOffset": 63,
+      "length": 16,
+      "text": "Knowledge Matrix",
+      "styles": [
+        "smallCaps"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 9,
+      "charOffset": 73,
+      "length": 28,
+      "text": "Courier-style block capitals",
+      "styles": [
+        "bold",
+        "italic"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 9,
+      "charOffset": 299,
+      "length": 11,
+      "text": "4,812.5 kHz",
+      "styles": [
+        "mono"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 9,
+      "charOffset": 342,
+      "length": 7,
+      "text": "−14 dBm",
+      "styles": [
+        "mono"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 10,
+      "charOffset": 265,
+      "length": 2,
+      "text": "14",
+      "styles": [
+        "underline"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 10,
+      "charOffset": 269,
+      "length": 2,
+      "text": "27",
+      "styles": [
+        "underline"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 10,
+      "charOffset": 273,
+      "length": 2,
+      "text": "41",
+      "styles": [
+        "underline"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 10,
+      "charOffset": 343,
+      "length": 8,
+      "text": "VERIFIED",
+      "styles": [
+        "dottedUnderline"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 14,
+      "charOffset": 0,
+      "length": 30,
+      "text": "Cross-reference verification: ",
+      "styles": [
+        "bold"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 16,
+      "charOffset": 0,
+      "length": 6,
+      "text": "FROM: ",
+      "styles": [
+        "bold",
+        "mono"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 16,
+      "charOffset": 6,
+      "length": 24,
+      "text": "HENRIK LINDHOLM / GRZ-02",
+      "styles": [
+        "mono"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 17,
+      "charOffset": 0,
+      "length": 6,
+      "text": "TO:   ",
+      "styles": [
+        "bold",
+        "mono"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 17,
+      "charOffset": 6,
+      "length": 34,
+      "text": "INSPECTOR EMIL VARGA / NORTHBRIDGE",
+      "styles": [
+        "mono"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 18,
+      "charOffset": 0,
+      "length": 6,
+      "text": "SUBJ: ",
+      "styles": [
+        "bold",
+        "mono"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 18,
+      "charOffset": 6,
+      "length": 63,
+      "text": "a wax-sealed freight bill carrying two conflicting tare weights",
+      "styles": [
+        "mono"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 19,
+      "charOffset": 0,
+      "length": 6,
+      "text": "BODY: ",
+      "styles": [
+        "bold",
+        "mono"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 19,
+      "charOffset": 6,
+      "length": 268,
+      "text": "TRANSIT CONFIRMED (Night Freight 88 south via Spielfeld border checkpoint (border dwell 52 minutes)). THREE COPPERPLATE IMPRESSIONS CHECKED AGAINST MASTER FOUNDRY PROOF. TWO ANOMALIES FLAGGED IN SOUNDING COLUMN IV. RETAIN ORIGINAL SEALED ENVELOPE UNTIL RECONCILIATION.",
+      "styles": [
+        "mono"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 20,
+      "charOffset": 0,
+      "length": 11,
+      "text": "REDACTION: ",
+      "styles": [
+        "bold",
+        "mono"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 20,
+      "charOffset": 11,
+      "length": 39,
+      "text": "[COURIER ALIAS EXPUNGED BY PROTOCOL 7B]",
+      "styles": [
+        "strike",
+        "mono"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 20,
+      "charOffset": 50,
+      "length": 7,
+      "text": " // END",
+      "styles": [
+        "mono"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 27,
+      "charOffset": 0,
+      "length": 33,
+      "text": "Primary Archival Audit (GRZ-02): ",
+      "styles": [
+        "bold"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 28,
+      "charOffset": 0,
+      "length": 30,
+      "text": "Paper & Watermark Inspection: ",
+      "styles": [
+        "italic"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 29,
+      "charOffset": 0,
+      "length": 24,
+      "text": "Micro-Typography Check: ",
+      "styles": [
+        "smallCaps"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 29,
+      "charOffset": 41,
+      "length": 7,
+      "text": "ﬁ, ﬂ, ﬃ",
+      "styles": [
+        "mono"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 30,
+      "charOffset": 0,
+      "length": 23,
+      "text": "Level-4 Terminal Leaf: ",
+      "styles": [
+        "bold"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 30,
+      "charOffset": 42,
+      "length": 8,
+      "text": "±0.05 pt",
+      "styles": [
+        "mono"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 31,
+      "charOffset": 0,
+      "length": 21,
+      "text": "Level-4 Cross-Check: ",
+      "styles": [
+        "bold"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 32,
+      "charOffset": 0,
+      "length": 28,
+      "text": "Chronological Anchor Audit: ",
+      "styles": [
+        "italic"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 33,
+      "charOffset": 0,
+      "length": 28,
+      "text": "Custodial Handoff Protocol: ",
+      "styles": [
+        "bold"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 34,
+      "charOffset": 0,
+      "length": 29,
+      "text": "Dual-Signature Verification: ",
+      "styles": [
+        "italic"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 37,
+      "charOffset": 0,
+      "length": 195,
+      "text": "I am writing by hand before the night courier closes the canvas pouch, because the telegraph office here keeps carbon copies of every commercial cable longer than forty words. The examination of ",
+      "styles": [
+        "italic"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 37,
+      "charOffset": 195,
+      "length": 63,
+      "text": "a wax-sealed freight bill carrying two conflicting tare weights",
+      "styles": [
+        "bold",
+        "italic"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 37,
+      "charOffset": 258,
+      "length": 158,
+      "text": " confirmed our worst suspicion: someone with access to the original press matrices altered the meridian legend before the coastal edition reached the bindery.",
+      "styles": [
+        "italic"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 38,
+      "charOffset": 0,
+      "length": 180,
+      "text": "Keep the second brass key sewn inside your coat lining and do not trust any timetable that omits the customs dwell at the border. I will meet you at the next station listed in the ",
+      "styles": [
+        "italic"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 38,
+      "charOffset": 180,
+      "length": 15,
+      "text": "Meridian Ledger",
+      "styles": [
+        "italic",
+        "smallCaps"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 38,
+      "charOffset": 195,
+      "length": 49,
+      "text": " once I have reconciled the final proofing sheet.",
+      "styles": [
+        "italic"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 41,
+      "charOffset": 0,
+      "length": 24,
+      "text": "Geodetic azimuth drift: ",
+      "styles": [
+        "bold"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 41,
+      "charOffset": 24,
+      "length": 39,
+      "text": "Δλ = arctan(sin α · tan φ) ≈ 0.0042 rad",
+      "styles": [
+        "mono"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 41,
+      "charOffset": 134,
+      "length": 1,
+      "text": "0",
+      "styles": [
+        "subscript"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 41,
+      "charOffset": 140,
+      "length": 1,
+      "text": "3",
+      "styles": [
+        "superscript"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 44,
+      "charOffset": 395,
+      "length": 63,
+      "text": "a wax-sealed freight bill carrying two conflicting tare weights",
+      "styles": [
+        "italic"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 44,
+      "charOffset": 697,
+      "length": 80,
+      "text": "Night Freight 88 south via Spielfeld border checkpoint (border dwell 52 minutes)",
+      "styles": [
+        "bold"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 45,
+      "charOffset": 208,
+      "length": 24,
+      "text": "11-point old-style serif",
+      "styles": [
+        "smallCaps"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 45,
+      "charOffset": 525,
+      "length": 1,
+      "text": "2",
+      "styles": [
+        "superscript"
+      ]
+    },
+    {
+      "sectionId": "ch-02",
+      "paragraphIndex": 45,
+      "charOffset": 694,
+      "length": 9,
+      "text": "GRZ-02-11",
+      "styles": [
+        "mono"
+      ]
+    },
+    {
+      "sectionId": "app-b",
+      "paragraphIndex": 1,
+      "charOffset": 38,
+      "length": 4,
+      "text": "Bold",
+      "styles": [
+        "bold"
+      ]
+    },
+    {
+      "sectionId": "app-b",
+      "paragraphIndex": 1,
+      "charOffset": 45,
+      "length": 6,
+      "text": "Italic",
+      "styles": [
+        "italic"
+      ]
+    },
+    {
+      "sectionId": "app-b",
+      "paragraphIndex": 1,
+      "charOffset": 54,
+      "length": 11,
+      "text": "Bold-Italic",
+      "styles": [
+        "bold",
+        "italic"
+      ]
+    },
+    {
+      "sectionId": "app-b",
+      "paragraphIndex": 1,
+      "charOffset": 68,
+      "length": 21,
+      "text": "Bold-Italic-Underline",
+      "styles": [
+        "bold",
+        "italic",
+        "underline"
+      ]
+    },
+    {
+      "sectionId": "app-b",
+      "paragraphIndex": 1,
+      "charOffset": 92,
+      "length": 20,
+      "text": "Strikethrough-Accent",
+      "styles": [
+        "strike"
+      ]
+    },
+    {
+      "sectionId": "app-b",
+      "paragraphIndex": 1,
+      "charOffset": 115,
+      "length": 18,
+      "text": "Small Caps Lead-In",
+      "styles": [
+        "smallCaps"
+      ]
+    },
+    {
+      "sectionId": "app-b",
+      "paragraphIndex": 1,
+      "charOffset": 136,
+      "length": 17,
+      "text": "ALL CAPS DISPATCH",
+      "styles": [
+        "allCaps"
+      ]
+    },
+    {
+      "sectionId": "app-b",
+      "paragraphIndex": 1,
+      "charOffset": 156,
+      "length": 20,
+      "text": "Monospace_Token_0xFF",
+      "styles": [
+        "mono"
+      ]
+    },
+    {
+      "sectionId": "app-b",
+      "paragraphIndex": 1,
+      "charOffset": 180,
+      "length": 1,
+      "text": "2",
+      "styles": [
+        "subscript"
+      ]
+    },
+    {
+      "sectionId": "app-b",
+      "paragraphIndex": 1,
+      "charOffset": 183,
+      "length": 1,
+      "text": "4",
+      "styles": [
+        "subscript"
+      ]
+    },
+    {
+      "sectionId": "app-b",
+      "paragraphIndex": 1,
+      "charOffset": 193,
+      "length": 1,
+      "text": "2",
+      "styles": [
+        "superscript"
+      ]
+    },
+    {
+      "sectionId": "app-b",
+      "paragraphIndex": 3,
+      "charOffset": 0,
+      "length": 16,
+      "text": "Latin Extended: ",
+      "styles": [
+        "bold"
+      ]
+    },
+    {
+      "sectionId": "app-b",
+      "paragraphIndex": 3,
+      "charOffset": 119,
+      "length": 10,
+      "text": "Cyrillic: ",
+      "styles": [
+        "bold"
+      ]
+    },
+    {
+      "sectionId": "app-b",
+      "paragraphIndex": 3,
+      "charOffset": 187,
+      "length": 7,
+      "text": "Greek: ",
+      "styles": [
+        "bold"
+      ]
+    },
+    {
+      "sectionId": "app-b",
+      "paragraphIndex": 6,
+      "charOffset": 0,
+      "length": 20,
+      "text": "Hindi (Devanagari): ",
+      "styles": [
+        "bold"
+      ]
+    },
+    {
+      "sectionId": "app-b",
+      "paragraphIndex": 6,
+      "charOffset": 88,
+      "length": 22,
+      "text": "Marathi (Devanagari): ",
+      "styles": [
+        "bold"
+      ]
+    },
+    {
+      "sectionId": "app-b",
+      "paragraphIndex": 6,
+      "charOffset": 162,
+      "length": 26,
+      "text": "Chinese & Japanese (CJK): ",
+      "styles": [
+        "bold"
+      ]
+    },
+    {
+      "sectionId": "app-b",
+      "paragraphIndex": 6,
+      "charOffset": 220,
+      "length": 12,
+      "text": "Arabic RTL: ",
+      "styles": [
+        "bold"
+      ]
+    },
+    {
+      "sectionId": "app-b",
+      "paragraphIndex": 6,
+      "charOffset": 232,
+      "length": 45,
+      "text": "مختبر التحقق من تنسيق الكتب الرقمية لعام ١٩٦٢",
+      "styles": [
+        "rtl"
+      ]
+    },
+    {
+      "sectionId": "app-b",
+      "paragraphIndex": 6,
+      "charOffset": 277,
+      "length": 19,
+      "text": " · SMP Surrogates: ",
+      "styles": [
+        "bold"
+      ]
+    },
+    {
+      "sectionId": "app-b",
+      "paragraphIndex": 11,
+      "charOffset": 47,
+      "length": 39,
+      "text": "⁧أرشيف الخرائط البحرية — ميناء ترييستي⁩",
+      "styles": [
+        "bold",
+        "rtl"
+      ]
+    },
+    {
+      "sectionId": "app-b",
+      "paragraphIndex": 11,
+      "charOffset": 121,
+      "length": 27,
+      "text": "⁧תִּיק מִיפּוּי יַמִּי 408⁩",
+      "styles": [
+        "rtl"
+      ]
+    },
+    {
+      "sectionId": "app-b",
+      "paragraphIndex": 11,
+      "charOffset": 155,
+      "length": 1,
+      "text": "2",
+      "styles": [
+        "subscript"
+      ]
+    },
+    {
+      "sectionId": "app-b",
+      "paragraphIndex": 11,
+      "charOffset": 170,
+      "length": 1,
+      "text": "3",
+      "styles": [
+        "superscript"
+      ]
+    },
+    {
+      "sectionId": "app-b",
+      "paragraphIndex": 12,
+      "charOffset": 0,
+      "length": 45,
+      "text": "⁧تأكيد الإحداثيات البحرية ضمن السجل المرجعي ⁩",
+      "styles": [
+        "rtl"
+      ]
+    },
+    {
+      "sectionId": "app-b",
+      "paragraphIndex": 12,
+      "charOffset": 45,
+      "length": 34,
+      "text": "⁦MERIDIAN-VIE-04 / ISO-1962-11-14⁩",
+      "styles": [
+        "mono"
+      ]
+    },
+    {
+      "sectionId": "app-b",
+      "paragraphIndex": 12,
+      "charOffset": 79,
+      "length": 39,
+      "text": "⁧ مع مطابقة النسخة الأصلية بدقة كاملة.⁩",
+      "styles": [
+        "rtl"
+      ]
+    },
+    {
+      "sectionId": "app-b",
+      "paragraphIndex": 14,
+      "charOffset": 0,
+      "length": 17,
+      "text": "NFC precomposed: ",
+      "styles": [
+        "bold"
+      ]
+    },
+    {
+      "sectionId": "app-b",
+      "paragraphIndex": 14,
+      "charOffset": 42,
+      "length": 16,
+      "text": "NFD decomposed: ",
+      "styles": [
+        "smallCaps"
+      ]
+    }
+  ],
+  "equations": [
+    {
+      "id": "ch-01-eq-1-1",
+      "sectionId": "ch-01",
+      "numberLabel": "(1.1)",
+      "title": "Equation 1.1 — Geodetic Azimuth Convergence on the Bessel 1841 Ellipsoid",
+      "latex": "\\Delta \\alpha = \\Delta \\lambda \\sin \\varphi_m + \\frac{\\Delta \\lambda^3}{12} \\sin \\varphi_m \\cos^2 \\varphi_m",
+      "unicodeDisplay": "Δα = Δλ · sin(φₘ) + (Δλ³ / 12) · sin(φₘ) · cos²(φₘ)"
+    },
+    {
+      "id": "ch-02-eq-2-1",
+      "sectionId": "ch-02",
+      "numberLabel": "(2.1)",
+      "title": "Equation 2.1 — Rail Gradient Barometric Altimetry over the Semmering Pass",
+      "latex": "h = \\frac{R T_0}{g M} \\ln\\!\\left(\\frac{P_0}{P}\\right) - \\kappa \\cdot \\Delta T_{\\mathrm{rail}}",
+      "unicodeDisplay": "h = (R · T₀ / g · M) · ln(P₀ / P) − κ · ΔT_rail"
+    }
+  ],
+  "formatLimitations": {
+    "docx": {
+      "format": "docx",
+      "cannotCarry": [
+        "css-dropcap-float",
+        "raw-nfd-if-word-normalizes"
+      ],
+      "notes": "OOXML carries headings, native footnotes (word/footnotes.xml), nested tables, multi-level custom lists, embedded raster plates, OMML equations, and inline runs (bold/italic/smallCaps/super/sub/rtl). Running headers/footers live in header*.xml/footer*.xml."
+    },
+    "odt": {
+      "format": "odt",
+      "cannotCarry": [
+        "omml-math-object",
+        "dotted-underline-distinct-from-solid"
+      ],
+      "notes": "ODF 1.3 carries headings, native <text:note> footnotes, nested tables, custom bullet list styles, embedded Pictures/, and inline text spans. Equations are represented as Unicode display strings rather than embedded StarMath/MathML objects."
+    },
+    "epub": {
+      "format": "epub",
+      "cannotCarry": [
+        "print-running-headers",
+        "page-number-fields"
+      ],
+      "notes": "EPUB 3.0 carries XHTML sections, semantic epub:type footnotes, MathML 3.0 equations, nested HTML tables, custom list markers, bidi dir attributes, and relative image assets."
+    },
+    "html": {
+      "format": "html",
+      "cannotCarry": [
+        "print-running-headers",
+        "page-number-fields"
+      ],
+      "notes": "Standalone HTML5 carries full structure, linked footnotes, MathML 3.0 equations, nested tables, custom lists, bidi attributes, and base64-embedded raster plates."
+    },
+    "rtf": {
+      "format": "rtf",
+      "cannotCarry": [
+        "mathml-or-omml-tree",
+        "semantic-figure-alt-text"
+      ],
+      "notes": "RTF 1.9 carries headings, native \\footnote groups, nested tables (\\nesttableprops/\\nestrow), custom bullet lists, \\jpegblip images, inline emphasis, and signed 16-bit \\uN? Unicode escapes (surrogate pairs for SMP). Equations render as Unicode display lines; image alt text is not stored in \\pict."
+    },
+    "md": {
+      "format": "md",
+      "cannotCarry": [
+        "native-small-caps-syntax",
+        "native-merged-or-nested-table-syntax",
+        "native-underline-or-bidi-syntax",
+        "embedded-binary-images",
+        "running-headers"
+      ],
+      "notes": "GFM/Pandoc Markdown uses raw inline HTML fallbacks for small caps, underline, rtl spans, and complex/nested tables; images are linked via relative paths (images/*.jpg) rather than embedded binaries; footnotes use [^fn-N] syntax."
+    },
+    "txt": {
+      "format": "txt",
+      "cannotCarry": [
+        "footnote-hyperlinks",
+        "bold-italic-smallcaps-emphasis",
+        "superscript-subscript-baseline",
+        "nested-table-structure",
+        "embedded-images",
+        "bidi-markup-attributes",
+        "mathml-or-omml-equations",
+        "heading-hierarchy-markup"
+      ],
+      "notes": "UTF-8 plain text flattens all typography, renders tables as box-drawn ASCII/Unicode approximations (truncating wide cell text to 76 columns), replaces images with text placeholders, and prints footnotes inline as [N] with a section-end block."
+    },
+    "pdf": {
+      "format": "pdf",
+      "cannotCarry": [
+        "semantic-heading-tree-unless-tagged",
+        "logical-table-and-nested-table-grid",
+        "footnote-linkage",
+        "list-nesting-semantics",
+        "small-caps-vs-uppercase-distinction",
+        "mathml-tree",
+        "source-nfd-vs-nfc-distinction"
+      ],
+      "notes": "PDF is a fixed-layout visual format that loses logical document structure, table/list hierarchy, and footnote linkage during text extraction. Headless Chromium is not bundled in this environment; PDF is omitted unless generated externally."
+    }
+  },
+  "files": [
+    {
+      "filename": "book-en.docx",
+      "format": "docx",
+      "byteLength": 39068,
+      "sha256": "6de714813e181d0ce3275d4489eafbc5fc75c9fcd50e44b4a79bc2a2c98a2cf8"
+    },
+    {
+      "filename": "book-en.epub",
+      "format": "epub",
+      "byteLength": 41324,
+      "sha256": "08fa4fd193f57d8718ed452954c09e8354fda4f1c2322e11beb79f6550815aa0"
+    },
+    {
+      "filename": "book-en.html",
+      "format": "html",
+      "byteLength": 77854,
+      "sha256": "b6827d5bcb4fa40ad32731d4a61d72d09ab56a29656cf2f2e947a142de0be6e7"
+    },
+    {
+      "filename": "book-en.md",
+      "format": "md",
+      "byteLength": 34876,
+      "sha256": "b34fbbd3b00e7878ec12768399089f85432c77cfeb8d3e2a21438b61600e47aa"
+    },
+    {
+      "filename": "book-en.odt",
+      "format": "odt",
+      "byteLength": 32548,
+      "sha256": "d7561e7f4146120d09d85dbdabbb461a88c8bc428848698cb1f2eee8bd05feef"
+    },
+    {
+      "filename": "book-en.rtf",
+      "format": "rtf",
+      "byteLength": 95751,
+      "sha256": "7939e437818a351504fd6476d128cc3b3c000385d519406ca962a4faa7000392"
+    },
+    {
+      "filename": "book-en.txt",
+      "format": "txt",
+      "byteLength": 39212,
+      "sha256": "4c3f31906c2a34625f359de31506a02860257e0e38f25ef16de85c3d7e4cd823"
+    },
+    {
+      "filename": "images/plate-05-meridian-seal-small.jpg",
+      "format": "image",
+      "byteLength": 16540,
+      "sha256": "4dd329c2d03072372eb50aa0ee169cec1cdbcf9822fba92a97528cfaf11a50d6"
+    }
+  ]
+}

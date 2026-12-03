@@ -1,4 +1,3 @@
-import JSZip from 'jszip';
 import {
   ChapterSection,
   ContentBlock,
@@ -7,6 +6,11 @@ import {
   ManuscriptDocument,
   TableData,
 } from '../../types/manuscript';
+import {
+  DeterministicZipEntry,
+  FIXED_TIMESTAMP_ISO,
+  generateDeterministicZip,
+} from '../determinism';
 import { escapeXml, resolveTableGrid } from './tableGridHelper';
 
 function styleNameForRun(run: InlineRun): string | null {
@@ -242,20 +246,28 @@ export function emitChapterOdtXmlPreview(section: ChapterSection, doc: Manuscrip
 }
 
 export async function emitFullOdtBlob(doc: ManuscriptDocument): Promise<Uint8Array> {
-  const zip = new JSZip();
+  const entries: DeterministicZipEntry[] = [];
+  const addFile = (name: string, data: Uint8Array | string, compression?: 'STORE' | 'DEFLATE') => {
+    entries.push({ name, data, compression });
+  };
 
   // Per OASIS ODF 1.3 spec, `mimetype` MUST be the first entry and stored uncompressed (STORE)
-  zip.file('mimetype', 'application/vnd.oasis.opendocument.text', { compression: 'STORE' });
+  addFile('mimetype', 'application/vnd.oasis.opendocument.text', 'STORE');
+
+  const activePlates = doc.plates
+    .filter((p) => p.pngBytes.byteLength > 0)
+    .slice()
+    .sort((a, b) => (a.filename < b.filename ? -1 : a.filename > b.filename ? 1 : 0));
 
   const picManifestEntries: string[] = [];
-  for (const plate of doc.plates) {
-    zip.file(`Pictures/${plate.filename}`, plate.pngBytes);
+  for (const plate of activePlates) {
+    addFile(`Pictures/${plate.filename}`, plate.pngBytes);
     picManifestEntries.push(
       `  <manifest:file-entry manifest:full-path="Pictures/${plate.filename}" manifest:media-type="${plate.mimeType}"/>`
     );
   }
 
-  zip.file(
+  addFile(
     'META-INF/manifest.xml',
     `<?xml version="1.0" encoding="UTF-8"?>
 <manifest:manifest xmlns:manifest="urn:oasis:names:tc:opendocument:xmlns:manifest:1.0" manifest:version="1.3">
@@ -275,21 +287,23 @@ ${picManifestEntries.join('\n')}
       : ''
   }`;
 
-  zip.file(
+  addFile(
     'meta.xml',
     `<?xml version="1.0" encoding="UTF-8"?>
-<office:document-meta xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:dc="http://purl.org/dc/elements/1.1/" office:version="1.3">
+<office:document-meta xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:meta="urn:oasis:names:tc:opendocument:xmlns:meta:1.0" office:version="1.3">
   <office:meta>
     <dc:title>${escapeXml(doc.metadata.title)}</dc:title>
     <dc:creator>${escapeXml(doc.metadata.author)}</dc:creator>
     <dc:subject>${escapeXml(doc.metadata.subtitle)}</dc:subject>
     <dc:language>${escapeXml(doc.metadata.language)}</dc:language>
-    <dc:description>Beuk - Valhalla ODF 1.3 Stress-Test Manuscript (${doc.stats.totalWords} words)</dc:description>
+    <dc:description>Beuk - Valhalla ODF 1.3 Deterministic Test-Corpus Manuscript (${doc.stats.totalWords} words)</dc:description>
+    <meta:creation-date>${FIXED_TIMESTAMP_ISO}</meta:creation-date>
+    <dc:date>${FIXED_TIMESTAMP_ISO}</dc:date>
   </office:meta>
 </office:document-meta>`
   );
 
-  zip.file(
+  addFile(
     'styles.xml',
     `<?xml version="1.0" encoding="UTF-8"?>
 <office:document-styles xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0" xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" office:version="1.3">
@@ -330,7 +344,7 @@ ${picManifestEntries.join('\n')}
 
   const sectionsXml = doc.sections.map((sec, idx) => emitSectionOdtXml(sec, idx, doc)).join('\n');
 
-  zip.file(
+  addFile(
     'content.xml',
     `<?xml version="1.0" encoding="UTF-8"?>
 <office:document-content xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0" xmlns:draw="urn:oasis:names:tc:opendocument:xmlns:drawing:1.0" xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0" xmlns:svg="urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0" xmlns:xlink="http://www.w3.org/1999/xlink" office:version="1.3">
@@ -387,5 +401,5 @@ ${sectionsXml}
 </office:document-content>`
   );
 
-  return zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE', compressionOptions: { level: 6 } });
+  return generateDeterministicZip(entries, 'mimetype');
 }
