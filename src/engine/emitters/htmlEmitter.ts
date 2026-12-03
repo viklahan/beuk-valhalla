@@ -275,7 +275,7 @@ code { font-family: "Courier Prime", "JetBrains Mono", monospace; font-size: 0.9
 .dropcap .lead-in { font-weight: 600; }
 .field-report { font-family: "Courier Prime", monospace; font-size: 0.86rem; background: #F8F8F6; border: 1px solid #D4D4D8; padding: 0.85rem 1rem; margin: 1.25rem 0; }
 .report-head { display: flex; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; font-weight: 700; color: #1D4ED8; border-bottom: 1px solid #E4E4E7; padding-bottom: 0.4rem; margin-bottom: 0.5rem; }
-.report-line { margin: 0.2rem 0; }
+.report-line { margin: 0.2rem 0; white-space: pre-wrap; }
 .epistolary-letter { font-style: italic; margin: 1.35rem 1.5rem; padding: 1rem 1.25rem; border-top: 1px solid #E4E4E7; border-bottom: 1px solid #E4E4E7; }
 .letter-date { text-align: right; color: #52525B; font-size: 0.92rem; }
 .letter-sig { font-weight: 700; margin-top: 0.25rem; }
