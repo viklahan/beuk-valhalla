@@ -14,6 +14,21 @@
       content="Generate byte-identical multi-format test books and truth manifests across 58 languages for Beuk importer verification."
     />
     <meta property="og:type" content="website" />
+    <script>
+      /* Beuk's look before first paint: a saved choice (valhalla.theme = paper | candlelight)
+         wins; otherwise the system colour scheme picks (dark: Candlelight), else Paper.
+         The header toggle (src/theme.ts) applies and saves the same attribute. */
+      (function () {
+        var theme = null;
+        try {
+          theme = window.localStorage.getItem('valhalla.theme');
+        } catch (e) {}
+        if (theme !== 'paper' && theme !== 'candlelight') {
+          theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'candlelight' : 'paper';
+        }
+        document.documentElement.setAttribute('data-theme', theme);
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

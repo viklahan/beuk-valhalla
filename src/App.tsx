@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import BeukMark from './BeukMark';
 import type { BookManifest } from './engine/manifestGenerator';
+import { useTheme } from './theme';
 import type {
   CorpusSize,
   ExportFormatId,
@@ -44,6 +46,7 @@ function formatBytes(bytes: number): string {
 }
 
 export default function App() {
+  const [theme, toggleTheme] = useTheme();
   const [languages, setLanguages] = useState<ApiLanguageItem[]>([]);
   const [search, setSearch] = useState('');
   const [selectedLangs, setSelectedLangs] = useState<ManuscriptLanguage[]>(['en', 'ar', 'hi', 'ja']);
@@ -283,7 +286,12 @@ export default function App() {
     <div className="vh-shell">
       <header className="vh-header">
         <div className="vh-brand">
-          <h1>Beuk Valhalla</h1>
+          <h1 className="vh-lockup">
+            <BeukMark />
+            <span className="vh-lockup-text">
+              <span className="vh-word">Beuk</span> <span className="vh-sub">Valhalla</span>
+            </span>
+          </h1>
           <p>
             Deterministic test-corpus generator for Beuk — 58 languages, 7 formats, ground-truth{' '}
             <span className="vh-mono">manifest.json</span>, local-only (127.0.0.1).
@@ -301,6 +309,14 @@ export default function App() {
           <a className="vh-btn vh-btn-sm" href="/api/v1/openapi.json" target="_blank" rel="noreferrer">
             OpenAPI JSON
           </a>
+          <button
+            type="button"
+            className="vh-btn vh-btn-sm vh-theme-toggle"
+            aria-label="Toggle Paper / Candlelight theme"
+            onClick={toggleTheme}
+          >
+            {theme === 'candlelight' ? 'Paper' : 'Candlelight'}
+          </button>
         </div>
       </header>
 
