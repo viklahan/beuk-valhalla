@@ -9,3 +9,7 @@ corpus-sample/** -text
 *.epub binary
 *.jpg binary
 *.png binary
+
+# Beuk fonts (src/assets/fonts/<family>/): byte-exact copies of beuk-saas client/assets/fonts, sha256 listed in
+# src/assets/fonts/fonts.css. The OFL.txt licences are CRLF upstream: git must never convert a byte of them.
+src/assets/fonts/*/* -text
