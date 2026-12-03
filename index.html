@@ -16,7 +16,7 @@
     <meta property="og:type" content="website" />
     <script>
       /* Beuk's look before first paint: a saved choice (valhalla.theme = paper | candlelight)
-         wins; otherwise the system colour scheme picks (dark: Candlelight), else Paper.
+         wins; otherwise Paper, as in Beuk's studio (the system colour scheme does not choose).
          The header toggle (src/theme.ts) applies and saves the same attribute. */
       (function () {
         var theme = null;
@@ -24,7 +24,7 @@
           theme = window.localStorage.getItem('valhalla.theme');
         } catch (e) {}
         if (theme !== 'paper' && theme !== 'candlelight') {
-          theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'candlelight' : 'paper';
+          theme = 'paper';
         }
         document.documentElement.setAttribute('data-theme', theme);
       })();
