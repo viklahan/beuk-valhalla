@@ -12,6 +12,19 @@ import {
   generateDeterministicZip,
 } from '../determinism';
 import { escapeXml, resolveTableGrid } from './tableGridHelper';
+import {
+  applyTitleTraps,
+  BACK_MATTER_SECTIONS,
+  buildTypedTocEntries,
+  DEDICATION_TEXT,
+  FICTIONAL_CONTACT_BLOCK_LINES,
+  PREFACE_PARAGRAPHS,
+  PREFACE_TITLE,
+  resolveProducerContext,
+  sectionDisplayTitle,
+  type ProducerEmitOptions,
+  type ResolvedProducerContext,
+} from '../producers';
 
 function styleNameForRun(run: InlineRun): string | null {
   if (run.bold && run.italic) return 'T_BoldItalic';
@@ -109,16 +122,27 @@ function emitTableOdt(table: TableData, doc: ManuscriptDocument): string {
   return `${caption}<table:table table:name="${escapeXml(table.id)}" table:style-name="Tbl_Base">${colsXml}${thead}${bodyRows.join('')}</table:table>`;
 }
 
-function emitBlockOdt(block: ContentBlock, doc: ManuscriptDocument): string {
+function emitBlockOdt(
+  block: ContentBlock,
+  doc: ManuscriptDocument,
+  ctx?: ResolvedProducerContext
+): string {
+  const spacer =
+    ctx && !ctx.isReferenceClean && ctx.effectiveTraps.has('empty-paragraph-spacing')
+      ? '\n<text:p text:style-name="P_Body"/>'
+      : '';
   switch (block.type) {
     case 'dropcap-paragraph': {
       const first = block.leadIn.charAt(0);
       const rest = block.leadIn.slice(1);
-      return `<text:p text:style-name="P_DropCap"><text:span text:style-name="T_DropChar">${escapeXml(first)}</text:span><text:span text:style-name="T_SmallCaps">${escapeXml(rest)}</text:span>${emitRunsOdt(block.runs, doc)}</text:p>`;
+      return `<text:p text:style-name="P_DropCap"><text:span text:style-name="T_DropChar">${escapeXml(first)}</text:span><text:span text:style-name="T_SmallCaps">${escapeXml(rest)}</text:span>${emitRunsOdt(block.runs, doc)}</text:p>${spacer}`;
     }
     case 'paragraph':
-      return `<text:p text:style-name="${block.indent ? 'P_BodyIndent' : 'P_Body'}">${emitRunsOdt(block.runs, doc)}</text:p>`;
+      return `<text:p text:style-name="${block.indent ? 'P_BodyIndent' : 'P_Body'}">${emitRunsOdt(block.runs, doc)}</text:p>${spacer}`;
     case 'subheading':
+      if (ctx && !ctx.isReferenceClean && (ctx.effectiveTraps.has('no-structure-signals') || ctx.producer === 'hand-formatted')) {
+        return `<text:p text:style-name="P_Body">${escapeXml(block.text)}</text:p>`;
+      }
       return `<text:h text:style-name="Heading_20_2" text:outline-level="${block.level}">${escapeXml(block.text)}</text:h>`;
     case 'field-report': {
       const head = `<text:p text:style-name="P_ReportHead">${escapeXml(`${block.classification} | ${block.referenceCode} | ${block.station}`)}</text:p>`;
@@ -201,8 +225,13 @@ function emitBlockOdt(block: ContentBlock, doc: ManuscriptDocument): string {
       }
       return out.join('\n');
     }
-    case 'ornament':
-      return `<text:p text:style-name="P_Ornament">${escapeXml(block.glyph)}</text:p>`;
+    case 'ornament': {
+      const glyph =
+        ctx && (ctx.producer === 'hand-formatted' || ctx.producer === 'scrivener-compile')
+          ? '* * *'
+          : block.glyph;
+      return `<text:p text:style-name="P_Ornament">${escapeXml(glyph)}</text:p>`;
+    }
     case 'unicode-specimen':
       return [
         `<text:p text:style-name="P_SpecimenHead"><text:bookmark text:name="${escapeXml(block.id)}"/>${escapeXml(`${block.title} (${block.scriptLabel})`)}</text:p>`,
@@ -246,7 +275,105 @@ export function emitChapterOdtXmlPreview(section: ChapterSection, doc: Manuscrip
   ].join('\n');
 }
 
-export async function emitFullOdtBlob(doc: ManuscriptDocument): Promise<Uint8Array> {
+function emitProducerSectionsOdtXml(
+  doc: ManuscriptDocument,
+  ctx: ResolvedProducerContext
+): string {
+  const parts: string[] = [];
+  const noSignals = ctx.effectiveTraps.has('no-structure-signals');
+  const bookTitle = applyTitleTraps(doc.metadata.title, true, ctx);
+
+  // Title page
+  parts.push(
+    `<text:p text:style-name="P_Center"><text:span text:style-name="T_Accent">${escapeXml(doc.metadata.series.toUpperCase())}</text:span></text:p>`,
+    noSignals
+      ? `<text:p text:style-name="P_Body">${escapeXml(bookTitle)}</text:p>`
+      : `<text:h text:style-name="Title" text:outline-level="1">${escapeXml(bookTitle)}</text:h>`,
+    `<text:p text:style-name="P_Center"><text:span text:style-name="T_Italic">${escapeXml(doc.metadata.subtitle)}</text:span></text:p>`,
+    `<text:p text:style-name="P_Center">${escapeXml(`${doc.metadata.author} · ${doc.metadata.imprint} · ISBN ${doc.metadata.isbn}`)}</text:p>`
+  );
+
+  if (ctx.effectiveTraps.has('contact-block-on-title-page')) {
+    for (const line of FICTIONAL_CONTACT_BLOCK_LINES) {
+      parts.push(`<text:p text:style-name="P_Body">${escapeXml(line)}</text:p>`);
+    }
+  }
+
+  if (ctx.profile.includesDedication) {
+    parts.push(
+      `<text:p text:style-name="P_Body">Dedication</text:p>`,
+      `<text:p text:style-name="P_Body">${escapeXml(DEDICATION_TEXT)}</text:p>`
+    );
+  }
+
+  if (!noSignals && ctx.effectiveTraps.has('typed-toc-page-numbers')) {
+    parts.push(`<text:p text:style-name="P_TableCaption">Contents</text:p>`);
+    for (const entry of buildTypedTocEntries(doc, ctx)) {
+      parts.push(`<text:p text:style-name="TOC_20_1">${escapeXml(entry.glued)}</text:p>`);
+    }
+  }
+
+  const emitHeading = (title: string, chapterOrdinal: number, isChapter: boolean, id?: string) => {
+    const bkmk = id ? `<text:bookmark text:name="${escapeXml(id)}"/>` : '';
+    if (noSignals) {
+      return `<text:p text:style-name="P_Body">${bkmk}${escapeXml(title)}</text:p>`;
+    }
+    if (ctx.producer === 'hand-formatted') {
+      const line = isChapter ? `CHAPTER ${chapterOrdinal}: ${title}` : title;
+      return `<text:p text:style-name="P_Center">${bkmk}<text:span text:style-name="T_Bold">${escapeXml(line)}</text:span></text:p>`;
+    }
+    const styleName =
+      ctx.producer === 'libreoffice' && isChapter && chapterOrdinal % 2 === 0
+        ? 'Chapter_20_Heading'
+        : 'Heading_20_1';
+    return `<text:h text:style-name="${styleName}" text:outline-level="1">${bkmk}${escapeXml(title)}</text:h>`;
+  };
+
+  if (ctx.effectiveTraps.has('preface-first')) {
+    parts.push(emitHeading(PREFACE_TITLE, 0, false));
+    for (const para of PREFACE_PARAGRAPHS) {
+      parts.push(`<text:p text:style-name="P_Body">${escapeXml(para)}</text:p>`);
+    }
+  }
+
+  let chapterOrdinal = 0;
+  doc.sections.forEach((sec, idx) => {
+    const isChapter = sec.kind === 'chapter';
+    if (isChapter) chapterOrdinal += 1;
+    if (isChapter && chapterOrdinal === 1 && ctx.effectiveTraps.has('heading-without-text')) {
+      parts.push(`<text:h text:style-name="Heading_20_1" text:outline-level="1"/>`);
+    }
+    if (!noSignals && ctx.producer !== 'hand-formatted') {
+      parts.push(
+        `<text:p text:style-name="${idx === 0 ? 'P_ChapterKickerFirst' : 'P_ChapterKicker'}">${escapeXml(sec.numberLabel)}</text:p>`
+      );
+    }
+    parts.push(
+      emitHeading(sectionDisplayTitle(sec, chapterOrdinal, ctx), chapterOrdinal, isChapter, sec.id),
+      `<text:p text:style-name="P_Dateline">${escapeXml(`${sec.dateline} — ${sec.location}`)}</text:p>`
+    );
+    for (const b of sec.blocks) {
+      parts.push(emitBlockOdt(b, doc, ctx));
+    }
+  });
+
+  if (ctx.effectiveTraps.has('afterword-and-glossary')) {
+    for (const back of BACK_MATTER_SECTIONS) {
+      parts.push(emitHeading(back.title, 0, false));
+      for (const para of back.paragraphs) {
+        parts.push(`<text:p text:style-name="P_Body">${escapeXml(para)}</text:p>`);
+      }
+    }
+  }
+
+  return parts.join('\n');
+}
+
+export async function emitFullOdtBlob(
+  doc: ManuscriptDocument,
+  options?: ProducerEmitOptions
+): Promise<Uint8Array> {
+  const ctx = resolveProducerContext(options);
   const entries: DeterministicZipEntry[] = [];
   const addFile = (name: string, data: Uint8Array | string, compression?: 'STORE' | 'DEFLATE') => {
     entries.push({ name, data, compression });
@@ -299,10 +426,29 @@ ${picManifestEntries.join('\n')}
     <dc:language>${escapeXml(doc.metadata.language)}</dc:language>
     <dc:description>Beuk - Valhalla ODF 1.3 Deterministic Test-Corpus Manuscript (${doc.stats.totalWords} words)</dc:description>
     <meta:creation-date>${FIXED_TIMESTAMP_ISO}</meta:creation-date>
-    <dc:date>${FIXED_TIMESTAMP_ISO}</dc:date>
+    <dc:date>${FIXED_TIMESTAMP_ISO}</dc:date>${!ctx.isReferenceClean && ctx.producer === 'libreoffice' ? '\n    <meta:generator>LibreOffice/24.8</meta:generator>' : ''}
   </office:meta>
 </office:document-meta>`
   );
+
+  const extraOdtStyles = !ctx.isReferenceClean
+    ? [
+        ctx.producer === 'libreoffice'
+          ? `    <style:style style:name="Heading" style:family="paragraph"><style:paragraph-properties fo:keep-with-next="always"/><style:text-properties style:font-name="Liberation Sans"/></style:style>
+    <style:style style:name="Chapter_20_Heading" style:display-name="Chapter Heading" style:family="paragraph" style:parent-style-name="Heading" style:default-outline-level="1"><style:paragraph-properties fo:keep-with-next="always" fo:margin-bottom="0.2cm"/><style:text-properties fo:font-size="19pt" fo:font-weight="bold"/></style:style>`
+          : '',
+        ctx.effectiveTraps.has('typed-toc-page-numbers')
+          ? `    <style:style style:name="TOC_20_1" style:display-name="TOC 1" style:family="paragraph"><style:text-properties fo:font-size="11pt"/></style:style>`
+          : '',
+      ]
+        .filter(Boolean)
+        .join('\n')
+    : '';
+
+  const heading1Attrs =
+    !ctx.isReferenceClean && ctx.producer === 'libreoffice'
+      ? `style:name="Heading_20_1" style:display-name="Heading 1" style:family="paragraph" style:parent-style-name="Heading" style:default-outline-level="1"`
+      : `style:name="Heading_20_1" style:family="paragraph"`;
 
   addFile(
     'styles.xml',
@@ -314,9 +460,9 @@ ${picManifestEntries.join('\n')}
       <style:text-properties style:font-name="EB Garamond" fo:font-size="11pt" fo:color="#18181B" ${langAttrs}/>
     </style:default-style>
     <style:style style:name="Title" style:family="paragraph"><style:paragraph-properties fo:text-align="center" fo:margin-top="0.4cm" fo:margin-bottom="0.3cm"/><style:text-properties fo:font-size="26pt" fo:font-weight="bold"/></style:style>
-    <style:style style:name="Heading_20_1" style:family="paragraph"><style:paragraph-properties fo:keep-with-next="always" fo:margin-bottom="0.2cm"/><style:text-properties fo:font-size="19pt" fo:font-weight="bold"/></style:style>
+    <style:style ${heading1Attrs}><style:paragraph-properties fo:keep-with-next="always" fo:margin-bottom="0.2cm"/><style:text-properties fo:font-size="19pt" fo:font-weight="bold"/></style:style>
     <style:style style:name="Heading_20_2" style:family="paragraph"><style:paragraph-properties fo:keep-with-next="always" fo:margin-top="0.5cm" fo:margin-bottom="0.2cm"/><style:text-properties fo:font-size="13pt" fo:font-weight="bold"/></style:style>
-    <style:style style:name="Footnote" style:family="paragraph"><style:text-properties fo:font-size="9pt"/></style:style>
+    <style:style style:name="Footnote" style:family="paragraph"><style:text-properties fo:font-size="9pt"/></style:style>${extraOdtStyles ? '\n' + extraOdtStyles : ''}
     <text:list-style style:name="L_CustomBullets">
       <text:list-level-style-bullet text:level="1" text:bullet-char="◆"><style:list-level-properties text:space-before="0.6cm" text:min-label-width="0.4cm"/></text:list-level-style-bullet>
       <text:list-level-style-bullet text:level="2" text:bullet-char="◇"><style:list-level-properties text:space-before="1.2cm" text:min-label-width="0.4cm"/></text:list-level-style-bullet>
@@ -343,7 +489,9 @@ ${picManifestEntries.join('\n')}
 </office:document-styles>`
   );
 
-  const sectionsXml = doc.sections.map((sec, idx) => emitSectionOdtXml(sec, idx, doc)).join('\n');
+  const sectionsXml = ctx.isReferenceClean
+    ? doc.sections.map((sec, idx) => emitSectionOdtXml(sec, idx, doc)).join('\n')
+    : emitProducerSectionsOdtXml(doc, ctx);
 
   addFile(
     'content.xml',

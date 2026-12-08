@@ -26,6 +26,12 @@ import {
   ManifestEmittedFile,
 } from './manifestGenerator';
 import { buildManuscript, DEFAULT_CONFIG } from './manuscriptBuilder';
+import {
+  resolveProducerContext,
+  type ProducerEmitOptions,
+  type ProducerId,
+  type TrapId,
+} from './producers';
 
 export const ALL_EXPORT_FORMATS: readonly ExportFormatId[] = [
   'docx',
@@ -42,6 +48,8 @@ export interface CorpusGenerateOptions {
   size?: CorpusSize;
   seed?: number;
   volumeNumber?: SeriesVolumeNumber;
+  producer?: ProducerId;
+  traps?: TrapId[];
   formats?: ExportFormatId[];
   features?: Partial<{
     includeNestedTables: boolean;
@@ -129,7 +137,16 @@ export async function generateCorpusBook(
   };
 
   const doc = buildManuscript(config, options.plates ?? []);
-  const slug = `vol${volumeNumber}-${options.language}-${size}-seed${seed}`;
+  const producerOptions: ProducerEmitOptions = {
+    producer: options.producer ?? 'reference',
+    traps: options.traps ?? [],
+  };
+  const producerCtx = resolveProducerContext(producerOptions);
+  const producerSuffix =
+    producerCtx.producer === 'reference' && producerCtx.explicitTraps.length === 0
+      ? ''
+      : `-${producerCtx.producer}`;
+  const slug = `vol${volumeNumber}-${options.language}${producerSuffix}-${size}-seed${seed}`;
   const baseName = `book-${options.language}`;
 
   const artifacts: EmittedArtifact[] = [];
@@ -140,22 +157,22 @@ export async function generateCorpusBook(
     let filename: string;
 
     if (fmt === 'docx') {
-      bytes = await emitFullDocxBlob(doc);
+      bytes = await emitFullDocxBlob(doc, producerOptions);
       filename = `${baseName}.docx`;
     } else if (fmt === 'rtf') {
-      bytes = ENCODER.encode(emitFullRtf(doc));
+      bytes = ENCODER.encode(emitFullRtf(doc, producerOptions));
       filename = `${baseName}.rtf`;
     } else if (fmt === 'odt') {
-      bytes = await emitFullOdtBlob(doc);
+      bytes = await emitFullOdtBlob(doc, producerOptions);
       filename = `${baseName}.odt`;
     } else if (fmt === 'html') {
       bytes = ENCODER.encode(emitFullHtml(doc));
       filename = `${baseName}.html`;
     } else if (fmt === 'md') {
-      bytes = ENCODER.encode(emitFullMarkdown(doc));
+      bytes = ENCODER.encode(emitFullMarkdown(doc, producerOptions));
       filename = `${baseName}.md`;
     } else if (fmt === 'txt') {
-      bytes = ENCODER.encode(emitFullText(doc));
+      bytes = ENCODER.encode(emitFullText(doc, producerOptions));
       filename = `${baseName}.txt`;
     } else {
       bytes = await emitFullEpubBlob(doc);
@@ -198,7 +215,7 @@ export async function generateCorpusBook(
 
   manifestFiles.sort((a, b) => (a.filename < b.filename ? -1 : a.filename > b.filename ? 1 : 0));
 
-  const manifest = generateBookManifest(doc, manifestFiles);
+  const manifest = generateBookManifest(doc, manifestFiles, producerOptions);
   const manifestJson = JSON.stringify(manifest, null, 2) + '\n';
   const manifestBytes = ENCODER.encode(manifestJson);
   const manifestSha = sha256Hex(manifestBytes);

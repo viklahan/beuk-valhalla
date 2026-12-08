@@ -25,12 +25,19 @@ Beuk's importer test suite imports Valhalla's books and asserts against `manifes
 ### 1. CLI (scripts & CI — no browser required)
 
 ```bash
-# List all 58 supported languages, BCP-47 tags, directions, regions, and scripts
+# List all 58 supported languages, 10 producer profiles, and 9 structural traps
 npx valhalla list-languages
-npx valhalla list-languages --json
+npx valhalla list-producers
+npx valhalla list-traps
 
-# Generate small test books for Arabic, Hindi, and Japanese
+# Generate small test books for Arabic, Hindi, and Japanese (default producer: reference)
 npx valhalla generate --lang ar,hi,ja --size small --seed 42 --out ./corpus
+
+# Reproduce the 2026-12-08 regression file (suspected Pages; 4 observed paragraph styles)
+npx valhalla generate --lang en --size small --producer pages-observed --out ./corpus
+
+# Generate a producer matrix with combinable traps
+npx valhalla generate --lang en,mr --size small --producer reference,pages-observed,word-win --trap toc-field-not-updated,backslash-in-title --out ./corpus
 
 # Generate a full-length (~55,000-word) English stress book
 npx valhalla generate --lang en --size full --seed 42 --out ./corpus
@@ -45,17 +52,20 @@ npx valhalla generate --lang all --size small --seed 42 --out ./corpus-all
 
 | Flag | Default | Description |
 | --- | --- | --- |
-| `--lang <codes\|all>` | `en` | Comma-separated language codes (e.g. `en,ar,hi,ja`) or `all` (all 58 languages). |
+| `--lang <codes\|all>` | *(required)* | Comma-separated language codes (e.g. `en,ar,hi,ja`) or `all` (all 58 languages). |
+| `--producer <list\|all>` | `reference` | Comma-separated producer profile IDs (alias `pages` → `pages-observed`) or `all` (all 10 profiles). See [`docs/producers.md`](docs/producers.md). |
+| `--trap <list>` | *(none)* | Comma-separated structural traps to combine with the chosen producer profile(s). |
 | `--size <small\|full>` | `small` | Corpus size preset (see [Sizes](#sizes)). |
 | `--seed <int>` | `42` | Deterministic integer seed controlling PRNG offsets. |
 | `--volume <1\|2\|3>` | `1` | Meridian Archives trilogy volume. |
 | `--formats <list>` | `docx,rtf,odt,html,md,txt,epub` | Comma-separated subset of formats to emit. |
-| `--out <dir>` | `./corpus` | Output directory. Writes `<out>/<lang>/*` and `<out>/SHA256SUMS`. |
-| `--no-tables` | off | Omit complex and nested tables. |
+| `--out <dir>` | `./corpus` | Output directory. Writes `<out>/<lang>/<producer>/*` and `<out>/SHA256SUMS`. |
+| `--no-plates` | off | Omit archival raster plates. |
+| `--no-footnotes` | off | Omit footnotes. |
+| `--no-nested-tables` | off | Omit complex and nested tables. |
 | `--no-lists` | off | Omit multi-level custom-marker lists. |
-| `--no-images` | off | Omit archival raster plates. |
-| `--no-bidi` | off | Omit explicit cross-directional bidi paragraphs. |
-| `--no-scholarly` | off | Omit equations, bibliography, and index apparatus. |
+| `--no-equations` | off | Omit equations, bibliography, and index apparatus. |
+| `--no-drop-caps` | off | Omit drop caps. |
 
 ---
 
@@ -75,11 +85,23 @@ Open `http://127.0.0.1:3000` to pick languages, size, seed, and feature flags, g
 | --- | --- |
 | `GET /healthz` | Local liveness probe. |
 | `GET /api/v1/languages` | Lists all 58 language packs with BCP-47 tags, scripts, regions, and text direction. |
+| `GET /api/v1/producers` | Lists all 10 producer profiles (with provenance) and all 9 structural traps. |
 | `GET /api/v1/series` | Returns the Meridian Archives 3-volume canon metadata (`isFictionalIsbn: true`). |
-| `POST /api/v1/manuscript/export` | Generates one or more books deterministically. Set `"responseType": "json"` for inline manifest + file checksums (stored in memory for `GET /api/v1/manifest/:id`), or `"responseType": "zip"` for a deterministic ZIP download. |
+| `POST /api/v1/manuscript/export` | Generates one or more books deterministically for selected `languages`, `producer`/`producers`, and `traps`. Set `"responseType": "json"` for inline manifest + file checksums (stored in memory for `GET /api/v1/manifest/:id`), or `"responseType": "zip"` for a deterministic ZIP download. |
 | `GET /api/v1/manifest/:id` | Retrieves a previously generated manifest record by ID. |
 | `POST /api/v1/editorial/canon-validate` | Deterministic self-check validating that a generated book agrees with `CANON.md` (birth years, timeline dates, character ages). |
 | `GET /api/v1/openapi.json` | Machine-readable OpenAPI 3.1 specification for the local API. |
+
+---
+
+## Producer Profiles, Traps & Calibration (v1.2.0)
+
+Real manuscripts arrive in the idioms of specific authoring tools (generic `"Heading"` styles with `outlineLvl="0"`, inherited custom styles, direct-formatted drafts, typed TOCs with glued page numbers, stale Word TOC fields, etc.).
+
+- **`--producer reference`** (the default) stays **100% byte-identical** to Valhalla v1.1.0 (`db42335`) across all 7 formats.
+- **`--producer pages-observed`** (alias `pages`) reproduces the 2026-12-08 regression file with strictly its four observed paragraph styles (`Default`, `Body`, `Heading` with `outlineLvl="0"`, `TOC 1`, plus footnote styles only when footnotes are present), sub-headings in plain `Body`, and omitted `docProps/app.xml`.
+- **8 additional first-wave profiles** (`word-win`, `word-mac`, `google-docs`, `libreoffice`, `custom-styles`, `scrivener-compile`, `hand-formatted`, `typed-only`) emit spec-valid syntax, with real-application behaviour explicitly marked **`UNVERIFIED`** until calibrated against real exports placed in `calibration/<app>/` via `npm run calibrate`.
+- See **[`docs/producers.md`](docs/producers.md)** for full per-profile provenance and **[`calibration/README.md`](calibration/README.md)** for the calibration workflow.
 
 ---
 
@@ -156,9 +178,15 @@ npm test
 
 # TypeScript strict typecheck
 npm run lint
+
+# Compare producer profiles against real-app calibration files under calibration/<app>/
+npm run calibrate
 ```
 
 The test suite verifies:
+- **Byte-identical `reference` baseline**: Asserts `--producer reference` matches Valhalla v1.1.0 (`db42335`) SHA-256 digests bit-for-bit across `en`, `ar`, `hi`, `ja`, and `mr`.
+- **Producer profiles & traps**: Asserts `pages-observed` defines zero `Heading 1..9` styles and strictly the four observed paragraph styles (`Default`, `Body`, `Heading`, `TOC 1`), asserts Beuk-native `expectedSections` vocabulary, asserts determinism across all 10 producers, and verifies all 9 combinable traps and the calibration fingerprinter.
+- **Single-space prose normalization**: Verifies `src/engine/spacing.ts` eliminates double spaces in prose across every format while preserving monospace field-report alignment and math spacing.
 - **Determinism**: Generates all 58 languages at `small` twice with `--seed 42`, asserts identical SHA-256 hashes for every emitted file and manifest, asserts total size across all 58 languages is under 40 MB, and confirms every required feature appears at least once.
 - **Manifest truth**: Parses emitted `.docx`, `.odt`, `.epub`, `.html`, `.md`, `.txt`, and `.rtf` files with independent readers (not emitter code) and verifies footnote counts, word counts, and character counts against `manifest.json`.
 - **Format validity**: Verifies DOCX/ODT/EPUB ZIP integrity and required parts (including uncompressed `mimetype` first entry), HTML structure, balanced RTF braces, and runs EPUBCheck when `java`/`epubcheck` is installed (explicitly reporting a skip reason when absent).

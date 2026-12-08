@@ -7,6 +7,19 @@ import {
   TableData,
 } from '../../types/manuscript';
 import { emitTableHtml } from './htmlEmitter';
+import {
+  applyTitleTraps,
+  BACK_MATTER_SECTIONS,
+  buildTypedTocEntries,
+  DEDICATION_TEXT,
+  FICTIONAL_CONTACT_BLOCK_LINES,
+  PREFACE_PARAGRAPHS,
+  PREFACE_TITLE,
+  resolveProducerContext,
+  sectionDisplayTitle,
+  type ProducerEmitOptions,
+  type ResolvedProducerContext,
+} from '../producers';
 
 function emitRunsMd(runs: InlineRun[], doc: ManuscriptDocument): string {
   return runs
@@ -176,7 +189,118 @@ export function emitSectionMd(section: ChapterSection, doc: ManuscriptDocument):
   return parts.join('\n');
 }
 
-export function emitFullMarkdown(doc: ManuscriptDocument): string {
+function emitProducerMarkdown(doc: ManuscriptDocument, ctx: ResolvedProducerContext): string {
+  const noSignals = ctx.effectiveTraps.has('no-structure-signals');
+  const bookTitle = applyTitleTraps(doc.metadata.title, true, ctx);
+  const parts: string[] = [];
+
+  if (ctx.producer !== 'typed-only' && !noSignals) {
+    parts.push(
+      '---',
+      `title: "${bookTitle.replace(/\\/g, '\\\\')}"`,
+      `subtitle: "${doc.metadata.subtitle}"`,
+      `author: "${doc.metadata.author}"`,
+      `lang: "${doc.metadata.language}"`,
+      `dir: "${doc.metadata.direction}"`,
+      `producer: "${ctx.producer}"`,
+      '---',
+      ''
+    );
+  }
+
+  parts.push(
+    noSignals ? bookTitle : ctx.producer === 'typed-only' ? `${bookTitle}\n${'='.repeat(Math.max(3, bookTitle.length))}` : `# ${bookTitle}`,
+    '',
+    `*${doc.metadata.subtitle}*`,
+    '',
+    `By **${doc.metadata.author}** · ${doc.metadata.imprint}`,
+    ''
+  );
+
+  if (ctx.effectiveTraps.has('contact-block-on-title-page')) {
+    for (const line of FICTIONAL_CONTACT_BLOCK_LINES) {
+      parts.push(line, '');
+    }
+  }
+
+  if (ctx.profile.includesDedication) {
+    parts.push('Dedication', '', DEDICATION_TEXT, '');
+  }
+
+  if (!noSignals && ctx.effectiveTraps.has('typed-toc-page-numbers')) {
+    parts.push('**Contents**', '');
+    for (const entry of buildTypedTocEntries(doc, ctx)) {
+      parts.push(entry.glued);
+    }
+    parts.push('');
+  }
+
+  const formatHeading = (title: string, chapterOrdinal: number, isChapter: boolean, idx: number): string => {
+    if (noSignals) return title;
+    if (ctx.producer === 'typed-only') {
+      if (isChapter && chapterOrdinal === 1) {
+        return `${title}\n${'='.repeat(Math.max(3, title.length))}`;
+      }
+      if (isChapter && chapterOrdinal % 2 === 0) {
+        return `${chapterOrdinal}. ${title}`;
+      }
+      return `**${idx >= 0 ? title : title}**`;
+    }
+    return `## ${title}`;
+  };
+
+  if (ctx.effectiveTraps.has('preface-first')) {
+    parts.push(formatHeading(PREFACE_TITLE, 0, false, -1), '');
+    for (const p of PREFACE_PARAGRAPHS) {
+      parts.push(p, '');
+    }
+  }
+
+  let chapterOrdinal = 0;
+  doc.sections.forEach((sec, idx) => {
+    const isChapter = sec.kind === 'chapter';
+    if (isChapter) chapterOrdinal += 1;
+    if (isChapter && chapterOrdinal === 1 && ctx.effectiveTraps.has('heading-without-text')) {
+      parts.push('## ', '');
+    }
+    const displayTitle = sectionDisplayTitle(sec, chapterOrdinal, ctx);
+    parts.push(formatHeading(displayTitle, chapterOrdinal, isChapter, idx), '');
+    parts.push(`*${sec.dateline} · ${sec.location}*`, '');
+
+    for (const block of sec.blocks) {
+      parts.push(emitBlockMd(block, doc), '');
+    }
+
+    const chapterFns = doc.footnotes.filter((fn) => fn.chapterId === sec.id);
+    if (chapterFns.length > 0) {
+      for (const fn of chapterFns) {
+        parts.push(`[^fn-${fn.number}]: ${emitRunsMd(fn.runs, doc)}`);
+      }
+      parts.push('');
+    }
+  });
+
+  if (ctx.effectiveTraps.has('afterword-and-glossary')) {
+    for (const back of BACK_MATTER_SECTIONS) {
+      parts.push(formatHeading(back.title, 0, false, 99), '');
+      for (const p of back.paragraphs) {
+        parts.push(p, '');
+      }
+    }
+  }
+
+  const body = parts.join('\n');
+  if (doc.metadata.direction === 'rtl') {
+    return `<div dir="rtl" lang="${doc.metadata.language}">\n\n${body}\n\n</div>\n`;
+  }
+  return body;
+}
+
+export function emitFullMarkdown(doc: ManuscriptDocument, options?: ProducerEmitOptions): string {
+  const ctx = resolveProducerContext(options);
+  if (!ctx.isReferenceClean) {
+    return emitProducerMarkdown(doc, ctx);
+  }
   const frontmatter = [
     '---',
     `title: "${doc.metadata.title}"`,

@@ -6,6 +6,19 @@ import {
   ManuscriptDocument,
   TableData,
 } from '../../types/manuscript';
+import {
+  applyTitleTraps,
+  BACK_MATTER_SECTIONS,
+  buildTypedTocEntries,
+  DEDICATION_TEXT,
+  FICTIONAL_CONTACT_BLOCK_LINES,
+  PREFACE_PARAGRAPHS,
+  PREFACE_TITLE,
+  resolveProducerContext,
+  sectionDisplayTitle,
+  type ProducerEmitOptions,
+  type ResolvedProducerContext,
+} from '../producers';
 
 function wrapText(text: string, width = 78, indent = ''): string {
   const words = text.replace(/\s+/g, ' ').trim().split(' ');
@@ -213,7 +226,96 @@ export function emitSectionTxt(section: ChapterSection, doc: ManuscriptDocument)
   return parts.join('\n');
 }
 
-export function emitFullText(doc: ManuscriptDocument): string {
+function emitProducerText(doc: ManuscriptDocument, ctx: ResolvedProducerContext): string {
+  const noSignals = ctx.effectiveTraps.has('no-structure-signals');
+  const bookTitle = applyTitleTraps(doc.metadata.title, true, ctx);
+  const parts: string[] = [
+    noSignals ? bookTitle : bookTitle.toUpperCase(),
+    doc.metadata.subtitle,
+    `By ${doc.metadata.author}`,
+    '',
+  ];
+
+  if (ctx.effectiveTraps.has('contact-block-on-title-page')) {
+    for (const line of FICTIONAL_CONTACT_BLOCK_LINES) {
+      parts.push(line);
+    }
+    parts.push('');
+  }
+
+  if (ctx.profile.includesDedication) {
+    parts.push('Dedication', '', DEDICATION_TEXT, '');
+  }
+
+  if (!noSignals && ctx.effectiveTraps.has('typed-toc-page-numbers')) {
+    parts.push('CONTENTS', '');
+    for (const entry of buildTypedTocEntries(doc, ctx)) {
+      parts.push(entry.glued);
+    }
+    parts.push('');
+  }
+
+  const formatHeading = (title: string, chapterOrdinal: number, isChapter: boolean): string => {
+    if (noSignals) return title;
+    if (ctx.producer === 'hand-formatted') {
+      return isChapter ? `CHAPTER ${chapterOrdinal}\n${title}` : title.toUpperCase();
+    }
+    if (ctx.producer === 'typed-only') {
+      if (isChapter && chapterOrdinal % 2 === 0) {
+        return `${chapterOrdinal}. ${title.toUpperCase()}`;
+      }
+      return title.toUpperCase();
+    }
+    return title.toUpperCase();
+  };
+
+  if (ctx.effectiveTraps.has('preface-first')) {
+    parts.push(formatHeading(PREFACE_TITLE, 0, false), '');
+    for (const p of PREFACE_PARAGRAPHS) {
+      parts.push(wrapText(p, 78), '');
+    }
+  }
+
+  let chapterOrdinal = 0;
+  for (const sec of doc.sections) {
+    const isChapter = sec.kind === 'chapter';
+    if (isChapter) chapterOrdinal += 1;
+    const displayTitle = sectionDisplayTitle(sec, chapterOrdinal, ctx);
+    parts.push(formatHeading(displayTitle, chapterOrdinal, isChapter), '');
+    parts.push(`${sec.dateline} · ${sec.location}`, '');
+    for (const block of sec.blocks) {
+      if (block.type === 'ornament' && (ctx.producer === 'hand-formatted' || ctx.producer === 'scrivener-compile')) {
+        parts.push('\n                              * * *\n', '');
+      } else {
+        parts.push(emitBlockTxt(block, doc), '');
+      }
+    }
+    const chapterFns = doc.footnotes.filter((fn) => fn.chapterId === sec.id);
+    if (chapterFns.length > 0) {
+      for (const fn of chapterFns) {
+        parts.push(wrapText(`[${fn.number}] ${emitRunsTxt(fn.runs, doc)}`, 78, '  '));
+      }
+      parts.push('');
+    }
+  }
+
+  if (ctx.effectiveTraps.has('afterword-and-glossary')) {
+    for (const back of BACK_MATTER_SECTIONS) {
+      parts.push(formatHeading(back.title, 0, false), '');
+      for (const p of back.paragraphs) {
+        parts.push(wrapText(p, 78), '');
+      }
+    }
+  }
+
+  return parts.join('\n');
+}
+
+export function emitFullText(doc: ManuscriptDocument, options?: ProducerEmitOptions): string {
+  const ctx = resolveProducerContext(options);
+  if (!ctx.isReferenceClean) {
+    return emitProducerText(doc, ctx);
+  }
   const banner = [
     '═'.repeat(78),
     doc.metadata.title.toUpperCase(),
