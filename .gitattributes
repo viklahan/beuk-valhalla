@@ -1,0 +1,15 @@
+# Text files are LF in the repo and in every checkout, so a Windows checkout builds and hashes the same as Linux CI.
+* text=auto eol=lf
+
+# The sample corpus is checked byte for byte against corpus-sample/SHA256SUMS: git must never convert a byte of it.
+corpus-sample/** -text
+
+*.docx binary
+*.odt binary
+*.epub binary
+*.jpg binary
+*.png binary
+
+# Beuk fonts (src/assets/fonts/<family>/): byte-exact copies of beuk-saas client/assets/fonts, sha256 listed in
+# src/assets/fonts/fonts.css. The OFL.txt licences are CRLF upstream: git must never convert a byte of them.
+src/assets/fonts/*/* -text

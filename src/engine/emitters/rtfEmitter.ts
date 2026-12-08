@@ -571,7 +571,7 @@ function emitSectionRtf(
       `\\pard\\plain${rtlPar}\\qc\\f0\\i\\fs26\\cf2\\sa240 ${encodeRtfText(doc.metadata.subtitle)}\\par`,
       `\\pard\\plain${rtlPar}\\qc\\f1\\fs20\\cf1\\sa120 By ${encodeRtfText(doc.metadata.author)}\\par`,
       `\\pard\\plain${rtlPar}\\qc\\f1\\fs18\\cf2\\sa360 ${encodeRtfText(doc.metadata.imprint)}  ·  ISBN ${encodeRtfText(doc.metadata.isbn)}\\par`,
-      `\\pard\\plain\\qc\\f3\\fs24\\cf2\\sa360 ${encodeRtfText('❦   ❧   ❦')}\\par\\page`
+      `\\pard\\plain\\qc\\f3\\fs24\\cf2\\sa360 ${encodeRtfText('❦ ❧ ❦')}\\par\\page`
     );
   }
 

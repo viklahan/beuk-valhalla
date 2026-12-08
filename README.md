@@ -98,7 +98,12 @@ Open `http://127.0.0.1:3000` to pick languages, size, seed, and feature flags, g
 - **22 Eighth Schedule Indian languages**: `hi`, `mr`, `bn`, `ta`, `te`, `kn`, `ml`, `gu`, `pa`, `or`, `as`, `ur`, `sa`, `ks`, `sd`, `ne`, `kok`, `mai`, `doi`, `brx`, `mni`, `sat`.
 - **9 Asian & Middle Eastern languages**: `zh`, `zh-tw`, `ja`, `ko`, `vi`, `th`, `ar`, `he`, `fa`.
 
-Every pack emits real native-script prose and includes targeted script-stress specimens in Appendix B: Indic conjuncts and matras, Arabic/Persian/Urdu contextual joining and bidi marks, Hebrew niqqud, unspaced Thai, CJK punctuation and full-width forms, Vietnamese stacked diacritics, explicit cross-directional bidi paragraphs, and an NFC vs. NFD combining-mark specimen pair (`e\u0301` vs `\u00e9`, etc.) tracked in `manifest.json`.
+**How the prose is made, honestly.** Every pack writes in its own language and script, but two different ways:
+
+- **Hand-written packs (19):** `en`, `de`, `fr`, `es`, `pt`, `ru`, `el`, `ar`, `he`, `fa`, `hi`, `mr`, `bn`, `ja`, `ko`, `zh`, `zh-tw`, `th`, `vi`. Whole sentences, written per language.
+- **Template-built packs (39):** the other 20 European (`src/engine/europeanBlueprints*.ts`) and 19 Indian (`src/engine/indianBlueprints*.ts`) languages. Their sentences are assembled from per-language phrases, so the words and script are real but **the grammar is not guaranteed**: a fixed verb phrase is joined to nouns of any gender (checked 2026-12-03: wrong agreement in Czech, Slovak, Croatian, Slovenian and Polish openings, e.g. cs "zapečetěná kurýrní obálka bylo položeno"). That's fine for what Valhalla is for (testing that an importer keeps every character, word, note and run), and wrong for anything a reader would see.
+
+Every pack includes targeted script-stress specimens in Appendix B: Indic conjuncts and matras, Arabic/Persian/Urdu contextual joining and bidi marks, Hebrew niqqud, unspaced Thai, CJK punctuation and full-width forms, Vietnamese stacked diacritics, explicit cross-directional bidi paragraphs, and an NFC vs. NFD combining-mark specimen pair (`e\u0301` vs `\u00e9`, etc.) tracked in `manifest.json`.
 
 ---
 

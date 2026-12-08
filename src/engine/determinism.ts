@@ -1,6 +1,6 @@
 import JSZip from 'jszip';
 
-export const GENERATOR_VERSION = '1.0.0' as const;
+export const GENERATOR_VERSION = '1.1.0' as const;
 export const MANIFEST_SCHEMA_VERSION = '1.0.0' as const;
 
 /**

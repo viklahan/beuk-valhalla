@@ -34,7 +34,8 @@ function emitRunsOdt(runs: InlineRun[], doc: ManuscriptDocument): string {
       let out = '';
       if (run.text) {
         const s = styleNameForRun(run);
-        const escaped = escapeXml(run.text);
+        // ODF collapses a run of spaces in text; the field report's padded labels keep theirs as <text:s/>.
+        const escaped = escapeXml(run.text).replace(/ {2,}/g, (m) => ` <text:s text:c="${m.length - 1}"/>`);
         const styled = s ? `<text:span text:style-name="${s}">${escaped}</text:span>` : escaped;
         out += run.xref
           ? `<text:a xlink:type="simple" xlink:href="#${escapeXml(run.xref.targetId)}">${styled}</text:a>`
