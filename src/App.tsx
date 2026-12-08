@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import BeukMark from './BeukMark';
 import type { BookManifest } from './engine/manifestGenerator';
+import type { ProducerId, ProducerProfile, TrapDefinition, TrapId } from './engine/producers';
 import { useTheme } from './theme';
 import type {
   CorpusSize,
@@ -48,8 +49,12 @@ function formatBytes(bytes: number): string {
 export default function App() {
   const [theme, toggleTheme] = useTheme();
   const [languages, setLanguages] = useState<ApiLanguageItem[]>([]);
+  const [producerProfiles, setProducerProfiles] = useState<ProducerProfile[]>([]);
+  const [trapDefs, setTrapDefs] = useState<TrapDefinition[]>([]);
   const [search, setSearch] = useState('');
   const [selectedLangs, setSelectedLangs] = useState<ManuscriptLanguage[]>(['en', 'ar', 'hi', 'ja']);
+  const [producer, setProducer] = useState<ProducerId>('reference');
+  const [selectedTraps, setSelectedTraps] = useState<TrapId[]>([]);
   const [size, setSize] = useState<CorpusSize>('small');
   const [seed, setSeed] = useState<number>(42);
   const [volumeNumber, setVolumeNumber] = useState<SeriesVolumeNumber>(1);
@@ -78,7 +83,7 @@ export default function App() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [books, setBooks] = useState<GeneratedBookEntry[]>([]);
   const [activeBookIdx, setActiveBookIdx] = useState(0);
-  const [activeTab, setActiveTab] = useState<'overview' | 'sections' | 'limitations' | 'json'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'structure' | 'sections' | 'limitations' | 'json'>('overview');
   const [expandedSectionId, setExpandedSectionId] = useState<string | null>(null);
   const [copiedJson, setCopiedJson] = useState(false);
   const [canonStatus, setCanonStatus] = useState<CanonValidationSummary | null>(null);
@@ -97,6 +102,19 @@ export default function App() {
       })
       .catch((err) => {
         setErrorMsg(`Failed to load language registry: ${err instanceof Error ? err.message : String(err)}`);
+      });
+
+    fetch('/api/v1/producers')
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
+      })
+      .then((data) => {
+        if (Array.isArray(data.producers)) setProducerProfiles(data.producers);
+        if (Array.isArray(data.traps)) setTrapDefs(data.traps);
+      })
+      .catch((err) => {
+        setErrorMsg(`Failed to load producer registry: ${err instanceof Error ? err.message : String(err)}`);
       });
   }, []);
 
@@ -126,15 +144,22 @@ export default function App() {
     [formats]
   );
 
+  const activeProducerProfile = useMemo(
+    () => producerProfiles.find((p) => p.id === producer) ?? null,
+    [producerProfiles, producer]
+  );
+
   const cliCommand = useMemo(() => {
     const langArg = selectedLangs.length === 58 ? 'all' : selectedLangs.join(',') || 'en';
+    const prodArg = producer !== 'reference' ? ` --producer ${producer}` : '';
+    const trapArg = selectedTraps.length > 0 ? ` --trap ${selectedTraps.join(',')}` : '';
     const fmtArg =
       selectedFormats.length === ALL_FORMATS.length
         ? ''
         : ` --formats ${selectedFormats.join(',')}`;
     const volArg = volumeNumber !== 1 ? ` --volume ${volumeNumber}` : '';
-    return `npx valhalla generate --lang ${langArg} --size ${size} --seed ${seed}${volArg}${fmtArg} --out ./corpus`;
-  }, [selectedLangs, selectedFormats, size, seed, volumeNumber]);
+    return `npx valhalla generate --lang ${langArg}${prodArg}${trapArg} --size ${size} --seed ${seed}${volArg}${fmtArg} --out ./corpus`;
+  }, [selectedLangs, producer, selectedTraps, selectedFormats, size, seed, volumeNumber]);
 
   const toggleLanguage = (code: ManuscriptLanguage) => {
     setSelectedLangs((prev) =>
@@ -142,8 +167,16 @@ export default function App() {
     );
   };
 
+  const toggleTrap = (id: TrapId) => {
+    setSelectedTraps((prev) =>
+      prev.includes(id) ? prev.filter((t) => t !== id) : [...prev, id]
+    );
+  };
+
   const buildPayload = (responseType: 'json' | 'zip') => ({
     languages: selectedLangs,
+    producer,
+    ...(selectedTraps.length > 0 ? { traps: selectedTraps } : {}),
     size,
     seed: Number.isFinite(seed) ? Math.trunc(seed) : 42,
     volumeNumber,
@@ -204,7 +237,7 @@ export default function App() {
       }
       const blob = await res.blob();
       const label = selectedLangs.length === 1 ? selectedLangs[0] : `${selectedLangs.length}langs`;
-      const filename = `valhalla-vol${volumeNumber}-${label}-${size}-seed${seed}.zip`;
+      const filename = `valhalla-vol${volumeNumber}-${label}-${producer}-${size}-seed${seed}.zip`;
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -407,6 +440,59 @@ export default function App() {
           </div>
 
           <div className="vh-field">
+            <label className="vh-label" htmlFor="vh-producer">
+              Producer Profile (Wild Dialect)
+            </label>
+            <select
+              id="vh-producer"
+              className="vh-select"
+              value={producer}
+              onChange={(e) => setProducer(e.target.value as ProducerId)}
+            >
+              {producerProfiles.length > 0 ? (
+                producerProfiles.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.id} — {p.label}
+                  </option>
+                ))
+              ) : (
+                <>
+                  <option value="reference">reference — Valhalla Reference (v1.1.0 Baseline)</option>
+                  <option value="pages-observed">pages-observed — Observed 2026-12-08 DOCX</option>
+                </>
+              )}
+            </select>
+            {activeProducerProfile && (
+              <div className="vh-muted" style={{ fontSize: 12, marginTop: 6 }}>
+                <span className="vh-mono">[{activeProducerProfile.verifiedStatus}]</span>{' '}
+                {activeProducerProfile.summary}
+              </div>
+            )}
+          </div>
+
+          {trapDefs.length > 0 && (
+            <div className="vh-field">
+              <label className="vh-label">
+                Structural Traps ({selectedTraps.length} active)
+              </label>
+              <div className="vh-lang-list" style={{ maxHeight: 150 }}>
+                {trapDefs.map((trap) => (
+                  <label key={trap.id} className="vh-check-item" title={trap.whyItExists}>
+                    <input
+                      type="checkbox"
+                      checked={selectedTraps.includes(trap.id)}
+                      onChange={() => toggleTrap(trap.id)}
+                    />
+                    <span className="vh-mono" style={{ fontSize: 12 }}>
+                      {trap.id}
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div className="vh-field">
             <label className="vh-label">Size</label>
             <div className="vh-seg">
               <button
@@ -574,6 +660,7 @@ export default function App() {
                   </h2>
                   <div className="vh-muted" style={{ fontSize: 12.5 }}>
                     <span className="vh-mono">{activeBook.manifestId}</span> ·{' '}
+                    producer=<span className="vh-mono">{activeBook.manifest.producer}</span> ·{' '}
                     {activeBook.manifest.bcp47} ({activeBook.manifest.direction.toUpperCase()}) ·
                     seed={activeBook.manifest.seed} · size={activeBook.manifest.size} ·{' '}
                     {formatBytes(activeBook.totalBytes)} total
@@ -650,6 +737,13 @@ export default function App() {
                 </button>
                 <button
                   type="button"
+                  className={`vh-tab ${activeTab === 'structure' ? 'active' : ''}`}
+                  onClick={() => setActiveTab('structure')}
+                >
+                  Structure Truth ({activeBook.manifest.expectedSections.length})
+                </button>
+                <button
+                  type="button"
                   className={`vh-tab ${activeTab === 'sections' ? 'active' : ''}`}
                   onClick={() => setActiveTab('sections')}
                 >
@@ -705,6 +799,50 @@ export default function App() {
                     <span className="vh-mono">isFictionalIsbn: {String(activeBook.manifest.isFictionalIsbn)}</span>
                     ) · Scripts: {activeBook.manifest.scripts.join(', ')} · Normalization specimens:{' '}
                     {activeBook.manifest.normalizationSpecimens.length}.
+                  </div>
+                </div>
+              )}
+
+              {activeTab === 'structure' && (
+                <div>
+                  <div className="vh-notice" style={{ marginBottom: 12 }}>
+                    <strong>Producer:</strong>{' '}
+                    <span className="vh-mono">{activeBook.manifest.producer}</span> ·{' '}
+                    <strong>Expected chapters:</strong>{' '}
+                    <span className="vh-mono">{activeBook.manifest.expectedChapterCount}</span> ·{' '}
+                    <strong>Behaviour:</strong>{' '}
+                    <span className="vh-mono">{activeBook.manifest.expectedBehaviour}</span> ·{' '}
+                    <strong>Signals:</strong>{' '}
+                    <span className="vh-mono">{activeBook.manifest.structureSignals.join(', ')}</span>
+                    {activeBook.manifest.traps.length > 0 && (
+                      <>
+                        {' '}
+                        · <strong>Traps:</strong>{' '}
+                        <span className="vh-mono">{activeBook.manifest.traps.join(', ')}</span>
+                      </>
+                    )}
+                  </div>
+                  <div className="vh-table-wrap">
+                    <table className="vh-table">
+                      <thead>
+                        <tr>
+                          <th>#</th>
+                          <th>Division</th>
+                          <th>Beuk Type</th>
+                          <th>Title</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {activeBook.manifest.expectedSections.map((sec, idx) => (
+                          <tr key={`${sec.kind}-${sec.type}-${idx}`}>
+                            <td className="vh-mono">{idx + 1}</td>
+                            <td className="vh-mono">{sec.kind}</td>
+                            <td className="vh-mono">{sec.type}</td>
+                            <td>{sec.title}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
                   </div>
                 </div>
               )}

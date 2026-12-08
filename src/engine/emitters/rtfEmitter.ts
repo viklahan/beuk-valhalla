@@ -10,6 +10,20 @@ import {
 } from '../../types/manuscript';
 import { resolveTableGrid } from './tableGridHelper';
 import { EUROPEAN_RTF_LCID_MAP } from '../europeanLanguagePacks';
+import {
+  applyTitleTraps,
+  BACK_MATTER_SECTIONS,
+  buildTypedTocEntries,
+  DEDICATION_TEXT,
+  ENGLISH_CHAPTER_WORDS,
+  FICTIONAL_CONTACT_BLOCK_LINES,
+  PREFACE_PARAGRAPHS,
+  PREFACE_TITLE,
+  resolveProducerContext,
+  sectionDisplayTitle,
+  type ProducerEmitOptions,
+  type ResolvedProducerContext,
+} from '../producers';
 
 const RTF_LCID_MAP: Record<ManuscriptLanguage, number> = {
   en: 1033,
@@ -589,13 +603,133 @@ function emitSectionRtf(
   return chunks.join('\n');
 }
 
-export function emitFullRtf(doc: ManuscriptDocument): string {
-  const parts: string[] = [buildRtfHeader(doc)];
-  doc.sections.forEach((sec, idx) => {
-    parts.push(emitSectionRtf(sec, idx, doc, true));
+function emitProducerRtfBody(
+  doc: ManuscriptDocument,
+  ctx: ResolvedProducerContext,
+  includeFullImages: boolean
+): string {
+  const chunks: string[] = [];
+  const isRtl = doc.metadata.direction === 'rtl';
+  const rtlSect = isRtl ? '\\rtlsect' : '';
+  const rtlPar = isRtl ? '\\rtlpar' : '';
+  const rtlAlign = isRtl ? '\\rtlpar\\qr' : '\\ql';
+  const noSignals = ctx.effectiveTraps.has('no-structure-signals');
+  const bookTitle = applyTitleTraps(doc.metadata.title, true, ctx);
+
+  chunks.push(`\\sectd\\widowctrl${rtlSect}`);
+
+  // Title page
+  chunks.push(
+    `\\pard\\plain${rtlPar}\\qc\\f0\\b\\fs56\\cf1\\sb120\\sa120 ${encodeRtfText(bookTitle)}\\par`,
+    `\\pard\\plain${rtlPar}\\qc\\f0\\i\\fs26\\cf2\\sa240 ${encodeRtfText(doc.metadata.subtitle)}\\par`,
+    `\\pard\\plain${rtlPar}\\qc\\f1\\fs20\\cf1\\sa120 By ${encodeRtfText(doc.metadata.author)}\\par`
+  );
+
+  if (ctx.effectiveTraps.has('contact-block-on-title-page')) {
+    for (const line of FICTIONAL_CONTACT_BLOCK_LINES) {
+      chunks.push(`\\pard\\plain${rtlPar}\\f0\\fs22\\sa80 ${encodeRtfText(line)}\\par`);
+    }
+  }
+
+  if (ctx.profile.includesDedication) {
+    if (!noSignals) chunks.push('\\page');
+    chunks.push(
+      `\\pard\\plain${rtlPar}\\f0\\fs22\\sa120 Dedication\\par`,
+      `\\pard\\plain${rtlPar}\\f0\\fs22\\sa200 ${encodeRtfText(DEDICATION_TEXT)}\\par`
+    );
+  }
+
+  if (!noSignals && ctx.effectiveTraps.has('typed-toc-page-numbers')) {
+    chunks.push('\\page');
+    chunks.push(`\\pard\\plain${rtlAlign}\\f0\\b\\fs28\\sa120 Contents\\par`);
+    for (const entry of buildTypedTocEntries(doc, ctx)) {
+      chunks.push(`\\pard\\plain${rtlAlign}\\f0\\fs22\\sa60 ${encodeRtfText(entry.glued)}\\par`);
+    }
+  }
+
+  const emitHeading = (title: string, chapterOrdinal: number, isChapter: boolean, id?: string) => {
+    const bkmk = id ? rtfBookmarkTag(id) : '';
+    if (noSignals) {
+      return `\\pard\\plain\\s0${rtlAlign}\\f0\\fs22\\sa120 ${bkmk}${encodeRtfText(title)}\\par`;
+    }
+    if (ctx.producer === 'scrivener-compile') {
+      if (isChapter) {
+        const word = ENGLISH_CHAPTER_WORDS[chapterOrdinal - 1] ?? String(chapterOrdinal);
+        return [
+          `\\pard\\plain\\outlinelevel0\\qc\\f0\\b\\fs32\\sb360\\sa120 ${bkmk}${encodeRtfText(`Chapter ${word}`)}\\par`,
+          `\\pard\\plain\\qc\\f0\\b\\fs28\\sa200 ${encodeRtfText(title)}\\par`,
+        ].join('\n');
+      }
+      return `\\pard\\plain\\outlinelevel0\\qc\\f0\\b\\fs32\\sb360\\sa180 ${bkmk}${encodeRtfText(title)}\\par`;
+    }
+    if (ctx.producer === 'hand-formatted') {
+      const label = isChapter ? `CHAPTER ${chapterOrdinal}` : title.toUpperCase();
+      return isChapter
+        ? [
+            `\\pard\\plain\\s0\\qc\\f0\\b\\fs36\\sb360\\sa100 ${bkmk}${encodeRtfText(label)}\\par`,
+            `\\pard\\plain\\s0\\qc\\f0\\b\\fs30\\sa200 ${encodeRtfText(title)}\\par`,
+          ].join('\n')
+        : `\\pard\\plain\\s0\\qc\\f0\\b\\fs36\\sb360\\sa180 ${bkmk}${encodeRtfText(label)}\\par`;
+    }
+    return `\\pard\\plain\\s1\\outlinelevel0${rtlAlign}\\f0\\b\\fs38\\cf1\\sa80\\keepn ${bkmk}${encodeRtfText(title)}\\par`;
+  };
+
+  if (ctx.effectiveTraps.has('preface-first')) {
+    if (!noSignals) chunks.push('\\page');
+    chunks.push(emitHeading(PREFACE_TITLE, 0, false));
+    for (const para of PREFACE_PARAGRAPHS) {
+      chunks.push(`\\pard\\plain\\s0${rtlAlign}\\f0\\fs22\\sa120 ${encodeRtfText(para)}\\par`);
+    }
+  }
+
+  let chapterOrdinal = 0;
+  doc.sections.forEach((sec) => {
+    const isChapter = sec.kind === 'chapter';
+    if (isChapter) chapterOrdinal += 1;
+    if (!noSignals) chunks.push('\\page');
+    if (isChapter && chapterOrdinal === 1 && ctx.effectiveTraps.has('heading-without-text')) {
+      chunks.push(`\\pard\\plain\\s1\\outlinelevel0${rtlAlign} \\par`);
+    }
+    chunks.push(
+      emitHeading(sectionDisplayTitle(sec, chapterOrdinal, ctx), chapterOrdinal, isChapter, sec.id),
+      `\\pard\\plain${rtlAlign}\\f1\\fs18\\cf2\\sa200 ${encodeRtfText(`${sec.dateline}  —  ${sec.location}`)}\\par`
+    );
+    for (const block of sec.blocks) {
+      if (block.type === 'ornament' && (ctx.producer === 'hand-formatted' || ctx.producer === 'scrivener-compile')) {
+        chunks.push(`\\pard\\plain\\qc\\f0\\fs24\\sb200\\sa200 * * *\\par`);
+      } else {
+        chunks.push(emitBlockRtf(block, doc, includeFullImages));
+      }
+      if (ctx.effectiveTraps.has('empty-paragraph-spacing') && (block.type === 'paragraph' || block.type === 'dropcap-paragraph')) {
+        chunks.push(`\\pard\\plain\\s0 \\par`);
+      }
+    }
   });
-  parts.push('}');
-  return parts.join('\n');
+
+  if (ctx.effectiveTraps.has('afterword-and-glossary')) {
+    for (const back of BACK_MATTER_SECTIONS) {
+      if (!noSignals) chunks.push('\\page');
+      chunks.push(emitHeading(back.title, 0, false));
+      for (const para of back.paragraphs) {
+        chunks.push(`\\pard\\plain\\s0${rtlAlign}\\f0\\fs22\\sa120 ${encodeRtfText(para)}\\par`);
+      }
+    }
+  }
+
+  return chunks.join('\n');
+}
+
+export function emitFullRtf(doc: ManuscriptDocument, options?: ProducerEmitOptions): string {
+  const ctx = resolveProducerContext(options);
+  if (ctx.isReferenceClean) {
+    const parts: string[] = [buildRtfHeader(doc)];
+    doc.sections.forEach((sec, idx) => {
+      parts.push(emitSectionRtf(sec, idx, doc, true));
+    });
+    parts.push('}');
+    return parts.join('\n');
+  }
+  return [buildRtfHeader(doc), emitProducerRtfBody(doc, ctx, true), '}'].join('\n');
 }
 
 export function emitChapterRtfPreview(section: ChapterSection, doc: ManuscriptDocument): string {

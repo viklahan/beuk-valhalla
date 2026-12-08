@@ -14,6 +14,15 @@ import { LANGUAGE_OPTIONS } from '../engine/languagePacks';
 import type { BookManifest } from '../engine/manifestGenerator';
 import { buildManuscript, DEFAULT_CONFIG } from '../engine/manuscriptBuilder';
 import { loadNodePlates } from '../engine/nodePlates';
+import {
+  ALL_PRODUCER_IDS,
+  ALL_TRAP_IDS,
+  PRODUCER_PROFILE_LIST,
+  resolveProducerId,
+  TRAP_LIST,
+  type ProducerId,
+  type TrapId,
+} from '../engine/producers';
 import { getScriptStressSpecimen } from '../engine/scriptSpecimens';
 import {
   CHEKHOV_ARTIFACTS,
@@ -37,11 +46,26 @@ const LanguageEnum = z.enum(ALL_MANUSCRIPT_LANGUAGES as [ManuscriptLanguage, ...
 const FormatEnum = z.enum(ALL_EXPORT_FORMATS as [ExportFormatId, ...ExportFormatId[]]);
 const SizeEnum = z.enum(['small', 'full']);
 const VolumeSchema = z.union([z.literal(1), z.literal(2), z.literal(3)]);
+const TrapEnum = z.enum([...ALL_TRAP_IDS] as [TrapId, ...TrapId[]]);
+const ProducerInputSchema = z.string().transform((val, ctx) => {
+  try {
+    return resolveProducerId(val);
+  } catch (err) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: err instanceof Error ? err.message : `Invalid producer "${val}"`,
+    });
+    return z.NEVER;
+  }
+});
 
 const ExportRequestSchema = z
   .object({
     language: LanguageEnum.optional(),
     languages: z.array(LanguageEnum).min(1).max(58).optional(),
+    producer: ProducerInputSchema.optional(),
+    producers: z.array(ProducerInputSchema).min(1).max(ALL_PRODUCER_IDS.length).optional(),
+    traps: z.array(TrapEnum).max(ALL_TRAP_IDS.length).optional(),
     size: SizeEnum.default('small'),
     seed: z.number().int().min(-2147483648).max(2147483647).default(42),
     volumeNumber: VolumeSchema.default(1),
@@ -88,7 +112,7 @@ function buildOpenApiSpec() {
       title: 'Beuk Valhalla Local Corpus API',
       version: GENERATOR_VERSION,
       description:
-        'Localhost-only (127.0.0.1) deterministic test-corpus generator API for Beuk. Makes zero outbound network calls.',
+        'Localhost-only (127.0.0.1) deterministic test-corpus generator API for Beuk. Supports producer profiles, combinable structural traps, and 58 languages across 7 formats. Makes zero outbound network calls.',
     },
     servers: [{ url: 'http://127.0.0.1:3000', description: 'Local developer / CI instance only' }],
     paths: {
@@ -96,6 +120,12 @@ function buildOpenApiSpec() {
         get: {
           summary: 'List all 58 supported language packs and BCP-47 metadata',
           responses: { '200': { description: 'Language pack registry' } },
+        },
+      },
+      '/api/v1/producers': {
+        get: {
+          summary: 'List all producer profiles (with provenance) and combinable structural traps',
+          responses: { '200': { description: 'Producer profile and trap registry' } },
         },
       },
       '/api/v1/series': {
@@ -106,7 +136,7 @@ function buildOpenApiSpec() {
       },
       '/api/v1/manuscript/export': {
         post: {
-          summary: 'Generate deterministic test book(s) across selected formats and return manifest(s) or ZIP bundle',
+          summary: 'Generate deterministic test book(s) across selected formats, producer profiles, and traps, returning manifest(s) or ZIP bundle',
           responses: {
             '200': { description: 'Generated corpus JSON with manifests or application/zip archive' },
             '400': { description: 'Invalid request parameters' },
@@ -154,7 +184,6 @@ export function createApp(): Express {
   app.disable('x-powered-by');
   app.use(express.json({ limit: '2mb' }));
 
-  // Bounded in-memory cache of generated manifests for GET /api/v1/manifest/:id
   const manifestStore = new Map<string, BookManifest>();
 
   const rememberManifest = (id: string, manifest: BookManifest) => {
@@ -201,6 +230,15 @@ export function createApp(): Express {
     });
   });
 
+  app.get('/api/v1/producers', (_req: Request, res: Response) => {
+    res.json({
+      count: PRODUCER_PROFILE_LIST.length,
+      producers: PRODUCER_PROFILE_LIST,
+      trapsCount: TRAP_LIST.length,
+      traps: TRAP_LIST,
+    });
+  });
+
   app.get('/api/v1/series', (_req: Request, res: Response) => {
     res.json({
       series: 'The Meridian Dossier Trilogy',
@@ -236,30 +274,40 @@ export function createApp(): Express {
       const targetLanguages: ManuscriptLanguage[] = data.languages
         ? Array.from(new Set(data.languages))
         : [data.language ?? 'en'];
+      const targetProducers: ProducerId[] = data.producers
+        ? Array.from(new Set(data.producers))
+        : [data.producer ?? 'reference'];
+      const targetTraps: TrapId[] = data.traps ? Array.from(new Set(data.traps)) : [];
 
       const includePlates = data.features?.includeEmbeddedPlates ?? true;
       const plates = includePlates ? loadNodePlates(data.size as CorpusSize) : [];
 
       const books = [];
       for (const lang of targetLanguages) {
-        const book = await generateCorpusBook({
-          language: lang,
-          size: data.size as CorpusSize,
-          seed: data.seed,
-          volumeNumber: data.volumeNumber as SeriesVolumeNumber,
-          formats: data.formats,
-          features: data.features,
-          plates,
-        });
-        rememberManifest(book.manifestId, book.manifest);
-        books.push(book);
+        for (const producer of targetProducers) {
+          const book = await generateCorpusBook({
+            language: lang,
+            size: data.size as CorpusSize,
+            seed: data.seed,
+            volumeNumber: data.volumeNumber as SeriesVolumeNumber,
+            producer,
+            traps: targetTraps,
+            formats: data.formats,
+            features: data.features,
+            plates,
+          });
+          rememberManifest(book.manifestId, book.manifest);
+          books.push(book);
+        }
       }
 
       if (data.responseType === 'zip') {
         const zipBytes = await packageCorpusZip(books);
         const langLabel =
           targetLanguages.length === 1 ? targetLanguages[0] : `${targetLanguages.length}langs`;
-        const zipName = `valhalla-vol${data.volumeNumber}-${langLabel}-${data.size}-seed${data.seed}.zip`;
+        const prodLabel =
+          targetProducers.length === 1 ? targetProducers[0] : `${targetProducers.length}producers`;
+        const zipName = `valhalla-vol${data.volumeNumber}-${langLabel}-${prodLabel}-${data.size}-seed${data.seed}.zip`;
         res.setHeader('Content-Type', 'application/zip');
         res.setHeader('Content-Disposition', `attachment; filename="${zipName}"`);
         res.setHeader(
@@ -348,7 +396,6 @@ export function createApp(): Express {
     res.json(buildOpenApiSpec());
   });
 
-  // Clean JSON error handler for API routes
   app.use((err: unknown, req: Request, res: Response, next: NextFunction) => {
     if (res.headersSent) {
       next(err);

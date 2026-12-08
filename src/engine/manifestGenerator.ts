@@ -13,6 +13,15 @@ import type {
 } from '../types/manuscript';
 import { GENERATOR_VERSION, MANIFEST_SCHEMA_VERSION, sha256Hex } from './determinism';
 import { getLanguageOption } from './languagePacks';
+import {
+  computeManifestStructure,
+  type ExpectedBehaviour,
+  type ExpectedSection,
+  type ProducerEmitOptions,
+  type ProducerId,
+  type StructureSignal,
+  type TrapId,
+} from './producers';
 import { getScriptStressSpecimen } from './scriptSpecimens';
 
 export type ManifestStyleFlag =
@@ -143,6 +152,8 @@ export interface ManifestEmittedFile {
 export interface BookManifest {
   schemaVersion: string;
   generatorVersion: string;
+  producer: ProducerId;
+  traps: TrapId[];
   seed: number;
   size: CorpusSize;
   volumeNumber: SeriesVolumeNumber;
@@ -154,6 +165,10 @@ export interface BookManifest {
   bcp47: string;
   scripts: string[];
   direction: TextDirection;
+  expectedSections: ExpectedSection[];
+  expectedChapterCount: number;
+  structureSignals: StructureSignal[];
+  expectedBehaviour: ExpectedBehaviour;
   normalizationSpecimens: NormalizationSpecimenInfo[];
   totals: {
     sections: number;
@@ -389,7 +404,8 @@ function flattenListItems(items: ListItem[]): ManifestListItem[] {
  */
 export function generateBookManifest(
   doc: ManuscriptDocument,
-  emittedFiles: ManifestEmittedFile[] = []
+  emittedFiles: ManifestEmittedFile[] = [],
+  producerOptions?: ProducerEmitOptions
 ): BookManifest {
   const lang = doc.metadata.languageCode;
   const langOpt = getLanguageOption(lang);
@@ -658,9 +674,13 @@ export function generateBookManifest(
     scriptSet.add('Latin');
   }
 
+  const structure = computeManifestStructure(doc, producerOptions);
+
   return {
     schemaVersion: MANIFEST_SCHEMA_VERSION,
     generatorVersion: GENERATOR_VERSION,
+    producer: structure.producer,
+    traps: structure.traps,
     seed: doc.metadata.seed ?? doc.config.seed ?? 42,
     size: doc.metadata.size ?? doc.config.size ?? 'full',
     volumeNumber: doc.metadata.volumeNumber ?? doc.config.volumeNumber ?? 1,
@@ -672,6 +692,10 @@ export function generateBookManifest(
     bcp47,
     scripts: Array.from(scriptSet),
     direction: doc.metadata.direction,
+    expectedSections: structure.expectedSections,
+    expectedChapterCount: structure.expectedChapterCount,
+    structureSignals: structure.structureSignals,
+    expectedBehaviour: structure.expectedBehaviour,
     normalizationSpecimens: doc.normalizationSpecimens ?? [],
     totals: {
       sections: sections.length,

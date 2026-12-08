@@ -17,6 +17,15 @@ import {
 import { GENERATOR_VERSION } from '../engine/determinism';
 import { LANGUAGE_OPTIONS } from '../engine/languagePacks';
 import { loadNodePlates } from '../engine/nodePlates';
+import {
+  ALL_PRODUCER_IDS,
+  PRODUCER_PROFILE_LIST,
+  resolveProducerId,
+  resolveTrapId,
+  TRAP_LIST,
+  type ProducerId,
+  type TrapId,
+} from '../engine/producers';
 import { getScriptStressSpecimen } from '../engine/scriptSpecimens';
 import {
   ALL_MANUSCRIPT_LANGUAGES,
@@ -44,15 +53,19 @@ function printHelp(): void {
 
 Usage:
   valhalla list-languages [--json]
+  valhalla list-producers [--json]
+  valhalla list-traps [--json]
   valhalla generate --lang <codes|all> [options]
 
 Options for generate:
   --lang <list>       Comma-separated language codes (e.g. ar,hi,ja) or "all" (required)
+  --producer <list>   Comma-separated producer profiles or "all" (default: reference; alias: pages)
+  --trap <list>       Comma-separated structural traps to combine with the producer profile(s)
   --size <size>       Corpus size: "small" (3k-5k words, default) or "full" (~55k words)
   --seed <int>        Deterministic PRNG seed (default: 42)
   --volume <1|2|3>    Meridian Dossier volume number (default: 1)
   --formats <list>    Comma-separated formats: docx,rtf,odt,html,md,txt,epub (default: all)
-  --out <dir>         Output directory (default: ./corpus)
+  --out <dir>         Output directory (default: ./corpus; writes <out>/<lang>/<producer>/*)
   --no-plates         Omit embedded image plates
   --no-footnotes      Omit footnotes
   --no-nested-tables  Omit nested tables
@@ -63,8 +76,11 @@ Options for generate:
 
 Examples:
   npx valhalla list-languages
-  npx valhalla generate --lang ar,hi,ja --size small --seed 42 --out ./corpus
-  npx valhalla generate --lang en --size full --seed 42 --out ./corpus
+  npx valhalla list-producers
+  npx valhalla list-traps
+  npx valhalla generate --lang en --size small --producer pages-observed --out ./corpus
+  npx valhalla generate --lang en,mr --size small --producer reference,pages-observed --out ./corpus
+  npx valhalla generate --lang en --size small --producer word-win --trap toc-field-not-updated,backslash-in-title --out ./corpus
 `);
 }
 
@@ -129,6 +145,43 @@ function handleListLanguages(asJson: boolean): void {
   }
 }
 
+function handleListProducers(asJson: boolean): void {
+  if (asJson) {
+    console.log(
+      JSON.stringify({ count: PRODUCER_PROFILE_LIST.length, producers: PRODUCER_PROFILE_LIST }, null, 2)
+    );
+    return;
+  }
+
+  console.log(`Available producer profiles (${PRODUCER_PROFILE_LIST.length}):\n`);
+  console.log(
+    `${'ID'.padEnd(20)}${'STATUS'.padEnd(20)}${'FORMATS'.padEnd(24)}SIGNALS`
+  );
+  console.log('-'.repeat(96));
+  for (const p of PRODUCER_PROFILE_LIST) {
+    const aliasText = p.aliases?.length ? ` (${p.aliases.join(',')})` : '';
+    console.log(
+      `${(p.id + aliasText).padEnd(20)}${p.verifiedStatus.padEnd(20)}${p.formatsAffected.join(',').padEnd(24)}${p.structureSignals.join(', ')}`
+    );
+  }
+}
+
+function handleListTraps(asJson: boolean): void {
+  if (asJson) {
+    console.log(JSON.stringify({ count: TRAP_LIST.length, traps: TRAP_LIST }, null, 2));
+    return;
+  }
+
+  console.log(`Available structural traps (${TRAP_LIST.length}):\n`);
+  console.log(`${'ID'.padEnd(30)}${'FORMATS'.padEnd(22)}LABEL`);
+  console.log('-'.repeat(92));
+  for (const t of TRAP_LIST) {
+    console.log(
+      `${t.id.padEnd(30)}${t.formatsAffected.join(',').padEnd(22)}${t.label}`
+    );
+  }
+}
+
 function assertSafeChildPath(rootDir: string, relativePath: string): string {
   const resolvedRoot = path.resolve(rootDir);
   const resolvedTarget = path.resolve(resolvedRoot, relativePath);
@@ -165,6 +218,37 @@ async function handleGenerate(flags: Record<string, string | boolean>): Promise<
           }
           return code as ManuscriptLanguage;
         });
+
+  const rawProducer =
+    typeof flags.producer === 'string' && flags.producer.trim().length > 0
+      ? flags.producer.trim()
+      : 'reference';
+
+  const producers: ProducerId[] =
+    rawProducer.toLowerCase() === 'all'
+      ? [...ALL_PRODUCER_IDS]
+      : Array.from(
+          new Set(
+            rawProducer
+              .split(',')
+              .map((s) => s.trim())
+              .filter(Boolean)
+              .map((s) => resolveProducerId(s))
+          )
+        );
+
+  const rawTraps = typeof flags.trap === 'string' ? flags.trap.trim() : '';
+  const traps: TrapId[] = rawTraps
+    ? Array.from(
+        new Set(
+          rawTraps
+            .split(',')
+            .map((s) => s.trim())
+            .filter(Boolean)
+            .map((s) => resolveTrapId(s))
+        )
+      )
+    : [];
 
   const rawSize = typeof flags.size === 'string' ? flags.size.trim().toLowerCase() : 'small';
   if (rawSize !== 'small' && rawSize !== 'full') {
@@ -222,38 +306,44 @@ async function handleGenerate(flags: Record<string, string | boolean>): Promise<
 
   const sumRows: { path: string; sha256: string }[] = [];
   let grandTotalBytes = 0;
+  let bookCount = 0;
 
   for (const lang of languages) {
-    const book = await generateCorpusBook({
-      language: lang,
-      size,
-      seed,
-      volumeNumber,
-      formats,
-      features,
-      plates,
-    });
+    for (const producer of producers) {
+      const book = await generateCorpusBook({
+        language: lang,
+        size,
+        seed,
+        volumeNumber,
+        producer,
+        traps,
+        formats,
+        features,
+        plates,
+      });
 
-    const langDirRel = lang;
-    for (const art of book.artifacts) {
-      const relPosix = `${langDirRel}/${art.filename}`;
-      const targetPath = assertSafeChildPath(outDir, relPosix);
-      fs.mkdirSync(path.dirname(targetPath), { recursive: true });
-      fs.writeFileSync(targetPath, art.bytes);
-      sumRows.push({ path: relPosix, sha256: art.sha256 });
+      const bookDirRel = `${lang}/${producer}`;
+      for (const art of book.artifacts) {
+        const relPosix = `${bookDirRel}/${art.filename}`;
+        const targetPath = assertSafeChildPath(outDir, relPosix);
+        fs.mkdirSync(path.dirname(targetPath), { recursive: true });
+        fs.writeFileSync(targetPath, art.bytes);
+        sumRows.push({ path: relPosix, sha256: art.sha256 });
+      }
+
+      grandTotalBytes += book.totalBytes;
+      bookCount += 1;
+      console.log(
+        `[valhalla] ${lang.padEnd(6)} producer=${producer.padEnd(18)} size=${size.padEnd(5)} seed=${seed} words=${String(book.manifest.totals.words).padEnd(6)} chapters=${String(book.manifest.expectedChapterCount).padEnd(3)} bytes=${book.totalBytes}`
+      );
     }
-
-    grandTotalBytes += book.totalBytes;
-    console.log(
-      `[valhalla] ${lang.padEnd(6)} size=${size.padEnd(5)} seed=${seed} words=${String(book.manifest.totals.words).padEnd(6)} footnotes=${String(book.manifest.totals.footnotes).padEnd(4)} bytes=${book.totalBytes}`
-    );
   }
 
   const shaSumsPath = assertSafeChildPath(outDir, 'SHA256SUMS');
   fs.writeFileSync(shaSumsPath, formatSha256Sums(sumRows), 'utf8');
 
   console.log(
-    `\nGenerated ${languages.length} book(s) (${(grandTotalBytes / (1024 * 1024)).toFixed(2)} MB) in ${outDir}`
+    `\nGenerated ${bookCount} book(s) (${(grandTotalBytes / (1024 * 1024)).toFixed(2)} MB) in ${outDir}`
   );
   console.log(`Wrote checksums to ${shaSumsPath}`);
 }
@@ -268,6 +358,16 @@ export async function runCli(argv: string[]): Promise<void> {
 
   if (command === 'list-languages') {
     handleListLanguages(flags.json === true);
+    return;
+  }
+
+  if (command === 'list-producers') {
+    handleListProducers(flags.json === true);
+    return;
+  }
+
+  if (command === 'list-traps') {
+    handleListTraps(flags.json === true);
     return;
   }
 
