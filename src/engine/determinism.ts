@@ -100,17 +100,8 @@ const TEXT_ENCODER = new TextEncoder();
 
 export function sha256Hex(input: Uint8Array | string): string {
   const bytes = typeof input === 'string' ? TEXT_ENCODER.encode(input) : input;
-  const bitLen = bytes.length * 8;
-  const paddedLen = Math.ceil((bytes.length + 9) / 64) * 64;
-  const padded = new Uint8Array(paddedLen);
-  padded.set(bytes);
-  padded[bytes.length] = 0x80;
-
-  const view = new DataView(padded.buffer);
-  const hiBits = Math.floor(bitLen / 0x100000000);
-  const loBits = bitLen >>> 0;
-  view.setUint32(paddedLen - 8, hiBits, false);
-  view.setUint32(paddedLen - 4, loBits, false);
+  const len = bytes.length;
+  const bitLen = len * 8;
 
   let h0 = 0x6a09e667;
   let h1 = 0xbb67ae85;
@@ -123,19 +114,16 @@ export function sha256Hex(input: Uint8Array | string): string {
 
   const w = new Uint32Array(64);
 
-  for (let offset = 0; offset < paddedLen; offset += 64) {
+  const compressBlock = (buf: Uint8Array, offset: number) => {
     for (let i = 0; i < 16; i++) {
-      w[i] = view.getUint32(offset + i * 4, false);
+      const o = offset + i * 4;
+      w[i] = ((buf[o] << 24) | (buf[o + 1] << 16) | (buf[o + 2] << 8) | buf[o + 3]) >>> 0;
     }
     for (let i = 16; i < 64; i++) {
-      const s0 =
-        ((w[i - 15] >>> 7) | (w[i - 15] << 25)) ^
-        ((w[i - 15] >>> 18) | (w[i - 15] << 14)) ^
-        (w[i - 15] >>> 3);
-      const s1 =
-        ((w[i - 2] >>> 17) | (w[i - 2] << 15)) ^
-        ((w[i - 2] >>> 19) | (w[i - 2] << 13)) ^
-        (w[i - 2] >>> 10);
+      const w15 = w[i - 15];
+      const s0 = ((w15 >>> 7) | (w15 << 25)) ^ ((w15 >>> 18) | (w15 << 14)) ^ (w15 >>> 3);
+      const w2 = w[i - 2];
+      const s1 = ((w2 >>> 17) | (w2 << 15)) ^ ((w2 >>> 19) | (w2 << 13)) ^ (w2 >>> 10);
       w[i] = (w[i - 16] + s0 + w[i - 7] + s1) >>> 0;
     }
 
@@ -174,6 +162,35 @@ export function sha256Hex(input: Uint8Array | string): string {
     h5 = (h5 + f) >>> 0;
     h6 = (h6 + g) >>> 0;
     h7 = (h7 + h) >>> 0;
+  };
+
+  // Process all full 64-byte blocks in-place with zero copy
+  const fullLen = len & ~63;
+  for (let offset = 0; offset < fullLen; offset += 64) {
+    compressBlock(bytes, offset);
+  }
+
+  // Pad only the final 0..63 remaining bytes into a 64- or 128-byte tail buffer
+  const rem = len - fullLen;
+  const tailLen = rem + 9 <= 64 ? 64 : 128;
+  const tail = new Uint8Array(tailLen);
+  if (rem > 0) {
+    tail.set(bytes.subarray(fullLen), 0);
+  }
+  tail[rem] = 0x80;
+  const hiBits = Math.floor(bitLen / 0x100000000);
+  const loBits = bitLen >>> 0;
+  tail[tailLen - 8] = (hiBits >>> 24) & 0xff;
+  tail[tailLen - 7] = (hiBits >>> 16) & 0xff;
+  tail[tailLen - 6] = (hiBits >>> 8) & 0xff;
+  tail[tailLen - 5] = hiBits & 0xff;
+  tail[tailLen - 4] = (loBits >>> 24) & 0xff;
+  tail[tailLen - 3] = (loBits >>> 16) & 0xff;
+  tail[tailLen - 2] = (loBits >>> 8) & 0xff;
+  tail[tailLen - 1] = loBits & 0xff;
+
+  for (let offset = 0; offset < tailLen; offset += 64) {
+    compressBlock(tail, offset);
   }
 
   return [h0, h1, h2, h3, h4, h5, h6, h7]

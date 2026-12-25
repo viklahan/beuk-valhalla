@@ -177,7 +177,7 @@ This document is the ground-truth provenance record for every producer profile i
 
 ## Structural Trap Catalogue (`--trap <list>`)
 
-Every trap can be combined with any producer profile via `--trap <id1,id2>` (CLI) or `traps: [...]` (local API).
+Every non-exclusive trap can be combined with any producer profile via `--trap <id1,id2>` (CLI) or `traps: [...]` (local API). Exclusive traps (currently `seeded-mole`) stand alone and override all other structural traps.
 
 | Trap ID | What it emits | Why it exists |
 | --- | --- | --- |
@@ -190,3 +190,23 @@ Every trap can be combined with any producer profile via `--trap <id1,id2>` (CLI
 | `heading-without-text` | Empty paragraph carrying the active chapter heading style (zero text runs) right before Chapter 1 | Accidental blank heading lines must be ignored rather than spawning an empty ghost chapter |
 | `toc-field-not-updated` | Real OOXML `TOC \o "1-3"` field whose cached entries carry outdated working titles & page numbers | Authors forget to press F9 in Word; importers must trust actual body headings over stale TOC cache |
 | `no-structure-signals` | Strips heading styles, outline levels, TOC blocks, page breaks, and chapter prefixes (`structureSignals: ["none"]`, `expectedBehaviour: "warn"`) | Verifies Beuk warns on truly unstructured manuscripts instead of silently merging everything into one chapter |
+| `legacy-font-encoding` *(UNVERIFIED)* | Transcodes Devanagari text in emitted artifacts into legacy 8-bit non-Unicode Latin/Windows-1252 glyph sequences and declares the legacy font face (`SHREE-DEV7-0714` for Shree-Lipi 7; `SHREE-DEV-0708` for Shree-Lipi 4–6) across DOCX, RTF, ODT, HTML, EPUB, MD, and TXT, while keeping `manifest.json` in Unicode NFC | Tests detection and transcoding of legacy Indian 8-bit fonts where Latin code points draw Indian letters — a font-level property combinable with any producer profile |
+| `seeded-mole` *(exclusive)* | Whole-file 30-chapter stress specimen (`src/assets/fixtures/seeded-mole.txt`, *"THE GLASS HARBOR"* by A. N. Testwriter): `size=small` emits the exact verbatim ~52.5k-word file, and `size=full` deterministically expands each of the 30 chapters from 3 to 7 rotated scenes (~122k words total) while keeping the exact front matter, dot-leader TOC, 3 part dividers, 6 chapter heading formats, CRLF + bare `\r` memos, NBSP/SHY/ZWSP, Windows-1252 mojibake `â€”`, monotonic mid-paragraph running headers, `[cut this line later]` notes, mixed scene breaks, and `ABOUT THE AUTHOR` back matter across all 7 formats | End-to-end whole-file ingestion stress trap ("seeded mole"); mutually exclusive with all other structural traps |
+
+### `legacy-font-encoding` Provenance & Table Separation (**UNVERIFIED**)
+
+`legacy-font-encoding` is modeled as a **structural trap** rather than a producer profile because Latin/Windows-1252 codes drawing Indian letters belong to the legacy font encoding, not to the word processor that saved the file. It combines freely with any non-exclusive producer profile (e.g. `reference`, `pages-observed`, `word-win`, `libreoffice`) and takes explicit settings so additional families (such as Kruti Dev or APS-DV) fit the same schema:
+
+- **`fontFamily`**: `shreelipi` (extensible)
+- **`version`**: `7` (default) or `4-6` — **two completely separate, independent tables**; one never stands in for the other
+- **`language`**: Devanagari language code (`mr`, `hi`, `sa`, `ne`, `kok`, `mai`, `doi`, `brx`; defaults to the generated book's language when Devanagari, otherwise `mr`)
+- **`fontName`**: Concrete font face declared in DOCX (`w:rFonts`), RTF (`\fonttbl`), ODT (`office:font-face-decls`), HTML, and EPUB CSS
+
+| Table ID | Family / Version | Default Font & Sister Fonts | Verification Status | Notes |
+| --- | --- | --- | --- | --- |
+| `shreelipi-7-devanagari` | Shree-Lipi `7` | `SHREE-DEV7-0714` (sisters: `SHREE-DEV7-0708`, `SHREE-DEV7-0709`, `SHREE-DEV7-0712`) | **UNVERIFIED** | Secondary converter documentation (Pramukh Font Converter, FontConverter, Shree-Lipi 7 references) groups `SHREE-DEV7-0714` and `SHREE-DEV7-0708` under the same `SHREE-DEV7` 8-bit encoding (differing in typeface style/weight), distinct from Shree-Lipi 4–6 (`SHREE-DEV-0708`). Exact glyph-slot parity for Marathi consonants, conjuncts, eyelash-ra (`ऱ्`), pre-base `ि`, and post-cluster reph (`र्`) has **not** yet been verified against a real `SHREE-DEV7-0714` specimen. |
+| `shreelipi-4-6-devanagari` | Shree-Lipi `4-6` | `SHREE-DEV-0708` (sister: `SHREE-DEV-0714`) | **UNVERIFIED** | Maintained as its own completely independent 8-bit table (`SHREE-DEV-*`, distinct from `SHREE-DEV7-*`). Exact glyph-slot parity remains **UNVERIFIED** until calibrated against a real Shree-Lipi 4–6 specimen. |
+
+- **Ground-truth `manifest.json`:** Always stays in canonical Unicode NFC (`title`, `expectedSections`, `sections`, `totals`, etc.) and records `manifest.legacyFontEncoding` (`fontFamily`, `version`, `language`, `fontName`, `tableId`, `verificationStatus: "unverified"`, `encodedDevanagariCodePoints`, and `samplePairs`).
+- **Case preservation:** Because ASCII uppercase and lowercase map to different Devanagari glyphs in legacy 8-bit fonts, emitters suppress `.toUpperCase()`, `<w:caps/>`, `<w:smallCaps/>`, and CSS `text-transform` whenever `legacy-font-encoding` is active.
+

@@ -13,3 +13,6 @@ corpus-sample/** -text
 # Beuk fonts (src/assets/fonts/<family>/): byte-exact copies of beuk-saas client/assets/fonts, sha256 listed in
 # src/assets/fonts/fonts.css. The OFL.txt licences are CRLF upstream: git must never convert a byte of them.
 src/assets/fonts/*/* -text
+
+# Raw stress-test fixtures (e.g. seeded-mole.txt): carry intentional CRLF + bare CR line endings verbatim.
+src/assets/fixtures/** -text

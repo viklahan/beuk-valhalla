@@ -12,10 +12,12 @@ import {
   buildTypedTocEntries,
   DEDICATION_TEXT,
   FICTIONAL_CONTACT_BLOCK_LINES,
+  getSeededMoleRawText,
   PREFACE_PARAGRAPHS,
   PREFACE_TITLE,
   resolveProducerContext,
   sectionDisplayTitle,
+  transformDocumentForLegacyFont,
   type ProducerEmitOptions,
   type ResolvedProducerContext,
 } from '../producers';
@@ -38,12 +40,12 @@ function wrapText(text: string, width = 78, indent = ''): string {
   return lines.join('\n');
 }
 
-function emitRunsTxt(runs: InlineRun[], doc: ManuscriptDocument): string {
+function emitRunsTxt(runs: InlineRun[], doc: ManuscriptDocument, preserveCase = false): string {
   return runs
     .map((run) => {
       let t = run.text;
       if (run.strike && t) t = `[STRUCK: ${t}]`;
-      if (run.allCaps && t) t = t.toUpperCase();
+      if (run.allCaps && t && !preserveCase) t = t.toUpperCase();
       if (run.xref && t) t = `${t} [→ ${run.xref.targetId}]`;
       if (run.footnoteId && doc.footnoteMap[run.footnoteId]) {
         t += `[${doc.footnoteMap[run.footnoteId].number}]`;
@@ -53,12 +55,12 @@ function emitRunsTxt(runs: InlineRun[], doc: ManuscriptDocument): string {
     .join('');
 }
 
-function emitListTxt(items: ListItem[], doc: ManuscriptDocument): string {
+function emitListTxt(items: ListItem[], doc: ManuscriptDocument, preserveCase = false): string {
   const lines: string[] = [];
   const walk = (nodes: ListItem[]) => {
     for (const item of nodes) {
       const pad = '  '.repeat(item.level + 1);
-      const raw = `${item.marker} ${emitRunsTxt(item.runs, doc)}`;
+      const raw = `${item.marker} ${emitRunsTxt(item.runs, doc, preserveCase)}`;
       lines.push(wrapText(raw, 78, pad));
       if (item.children) walk(item.children);
     }
@@ -67,7 +69,7 @@ function emitListTxt(items: ListItem[], doc: ManuscriptDocument): string {
   return lines.join('\n');
 }
 
-function emitTableTxt(table: TableData, doc: ManuscriptDocument): string {
+function emitTableTxt(table: TableData, doc: ManuscriptDocument, preserveCase = false): string {
   const lines: string[] = [];
   const totalW = 76;
   const numCols = table.columnWidthsPct.length;
@@ -78,16 +80,16 @@ function emitTableTxt(table: TableData, doc: ManuscriptDocument): string {
   const botBorder = '└' + colWidths.map((w) => '─'.repeat(w)).join('┴') + '┘';
 
   if (!table.isNested) {
-    lines.push(table.caption.toUpperCase());
+    lines.push(preserveCase ? table.caption : table.caption.toUpperCase());
   }
   lines.push(topBorder);
 
   table.rows.forEach((row, rIdx) => {
     const cellTexts = row.cells.map((c) => {
-      let base = emitRunsTxt(c.runs, doc).replace(/\s+/g, ' ').trim();
+      let base = emitRunsTxt(c.runs, doc, preserveCase).replace(/\s+/g, ' ').trim();
       if (c.nestedTable) {
         const subSummary = c.nestedTable.rows
-          .map((sr) => sr.cells.map((sc) => emitRunsTxt(sc.runs, doc)).join(': '))
+          .map((sr) => sr.cells.map((sc) => emitRunsTxt(sc.runs, doc, preserveCase)).join(': '))
           .join(' | ');
         base += ` [Sub-Table: ${subSummary}]`;
       }
@@ -110,17 +112,17 @@ function emitTableTxt(table: TableData, doc: ManuscriptDocument): string {
   return lines.join('\n');
 }
 
-function emitBlockTxt(block: ContentBlock, doc: ManuscriptDocument): string {
+function emitBlockTxt(block: ContentBlock, doc: ManuscriptDocument, preserveCase = false): string {
   switch (block.type) {
     case 'dropcap-paragraph':
-      return wrapText(`${block.leadIn}${emitRunsTxt(block.runs, doc)}`, 78);
+      return wrapText(`${block.leadIn}${emitRunsTxt(block.runs, doc, preserveCase)}`, 78);
     case 'paragraph':
-      return wrapText(emitRunsTxt(block.runs, doc), 78, block.indent ? '    ' : '');
+      return wrapText(emitRunsTxt(block.runs, doc, preserveCase), 78, block.indent ? '    ' : '');
     case 'subheading':
       return `\n${block.text}\n${'─'.repeat(Math.min(78, block.text.length))}`;
     case 'field-report': {
       const rule = '='.repeat(78);
-      const body = block.lines.map((l) => '  ' + emitRunsTxt(l, doc)).join('\n');
+      const body = block.lines.map((l) => '  ' + emitRunsTxt(l, doc, preserveCase)).join('\n');
       return `${rule}\n  ${block.classification}  |  ${block.referenceCode}  |  ${block.station}\n${'-'.repeat(78)}\n${body}\n${rule}`;
     }
     case 'letter':
@@ -128,20 +130,20 @@ function emitBlockTxt(block: ContentBlock, doc: ManuscriptDocument): string {
         `    ${block.dateline}`,
         `    ${block.salutation}`,
         '',
-        ...block.paragraphs.map((p) => wrapText(emitRunsTxt(p, doc), 74, '    ')),
+        ...block.paragraphs.map((p) => wrapText(emitRunsTxt(p, doc, preserveCase), 74, '    ')),
         '',
         `    ${block.signoff}`,
         `    ${block.signature}`,
       ].join('\n');
     case 'blockquote':
       return (
-        wrapText(`“${emitRunsTxt(block.runs, doc).replace(/^[“"]|[”"]$/g, '')}”`, 72, '      ') +
+        wrapText(`“${emitRunsTxt(block.runs, doc, preserveCase).replace(/^[“"]|[”"]$/g, '')}”`, 72, '      ') +
         (block.attribution ? `\n      ${block.attribution}` : '')
       );
     case 'list':
-      return `${block.title ? `${block.title}\n` : ''}${emitListTxt(block.items, doc)}`;
+      return `${block.title ? `${block.title}\n` : ''}${emitListTxt(block.items, doc, preserveCase)}`;
     case 'table':
-      return emitTableTxt(block.table, doc);
+      return emitTableTxt(block.table, doc, preserveCase);
     case 'plate': {
       const plate = doc.plateMap[block.plateId];
       if (!plate) return '';
@@ -194,7 +196,7 @@ function emitBlockTxt(block: ContentBlock, doc: ManuscriptDocument): string {
     case 'unicode-specimen':
       return [
         `[UNICODE SPECIMEN: ${block.title} — ${block.scriptLabel}]`,
-        wrapText(emitRunsTxt(block.runs, doc), 78, '  '),
+        wrapText(emitRunsTxt(block.runs, doc, preserveCase), 78, '  '),
         wrapText(`Note: ${block.notes}`, 78, '  '),
       ].join('\n');
   }
@@ -228,9 +230,11 @@ export function emitSectionTxt(section: ChapterSection, doc: ManuscriptDocument)
 
 function emitProducerText(doc: ManuscriptDocument, ctx: ResolvedProducerContext): string {
   const noSignals = ctx.effectiveTraps.has('no-structure-signals');
+  const preserveCase = Boolean(ctx.legacyFontEncoding);
+  const up = (s: string) => (preserveCase ? s : s.toUpperCase());
   const bookTitle = applyTitleTraps(doc.metadata.title, true, ctx);
   const parts: string[] = [
-    noSignals ? bookTitle : bookTitle.toUpperCase(),
+    noSignals ? bookTitle : up(bookTitle),
     doc.metadata.subtitle,
     `By ${doc.metadata.author}`,
     '',
@@ -258,15 +262,15 @@ function emitProducerText(doc: ManuscriptDocument, ctx: ResolvedProducerContext)
   const formatHeading = (title: string, chapterOrdinal: number, isChapter: boolean): string => {
     if (noSignals) return title;
     if (ctx.producer === 'hand-formatted') {
-      return isChapter ? `CHAPTER ${chapterOrdinal}\n${title}` : title.toUpperCase();
+      return isChapter ? `CHAPTER ${chapterOrdinal}\n${title}` : up(title);
     }
     if (ctx.producer === 'typed-only') {
       if (isChapter && chapterOrdinal % 2 === 0) {
-        return `${chapterOrdinal}. ${title.toUpperCase()}`;
+        return `${chapterOrdinal}. ${up(title)}`;
       }
-      return title.toUpperCase();
+      return up(title);
     }
-    return title.toUpperCase();
+    return up(title);
   };
 
   if (ctx.effectiveTraps.has('preface-first')) {
@@ -287,13 +291,13 @@ function emitProducerText(doc: ManuscriptDocument, ctx: ResolvedProducerContext)
       if (block.type === 'ornament' && (ctx.producer === 'hand-formatted' || ctx.producer === 'scrivener-compile')) {
         parts.push('\n                              * * *\n', '');
       } else {
-        parts.push(emitBlockTxt(block, doc), '');
+        parts.push(emitBlockTxt(block, doc, preserveCase), '');
       }
     }
     const chapterFns = doc.footnotes.filter((fn) => fn.chapterId === sec.id);
     if (chapterFns.length > 0) {
       for (const fn of chapterFns) {
-        parts.push(wrapText(`[${fn.number}] ${emitRunsTxt(fn.runs, doc)}`, 78, '  '));
+        parts.push(wrapText(`[${fn.number}] ${emitRunsTxt(fn.runs, doc, preserveCase)}`, 78, '  '));
       }
       parts.push('');
     }
@@ -312,7 +316,13 @@ function emitProducerText(doc: ManuscriptDocument, ctx: ResolvedProducerContext)
 }
 
 export function emitFullText(doc: ManuscriptDocument, options?: ProducerEmitOptions): string {
-  const ctx = resolveProducerContext(options);
+  const ctx = resolveProducerContext(options, doc.metadata.languageCode);
+  if (ctx.effectiveTraps.has('seeded-mole')) {
+    return getSeededMoleRawText(doc.config.size ?? doc.metadata.size ?? 'small');
+  }
+  if (ctx.legacyFontEncoding) {
+    doc = transformDocumentForLegacyFont(doc, ctx.legacyFontEncoding).document;
+  }
   if (!ctx.isReferenceClean) {
     return emitProducerText(doc, ctx);
   }

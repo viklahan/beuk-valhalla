@@ -28,6 +28,7 @@ import {
 import { buildManuscript, DEFAULT_CONFIG } from './manuscriptBuilder';
 import {
   resolveProducerContext,
+  type LegacyFontEncodingOptions,
   type ProducerEmitOptions,
   type ProducerId,
   type TrapId,
@@ -50,6 +51,7 @@ export interface CorpusGenerateOptions {
   volumeNumber?: SeriesVolumeNumber;
   producer?: ProducerId;
   traps?: TrapId[];
+  legacyFont?: LegacyFontEncodingOptions;
   formats?: ExportFormatId[];
   features?: Partial<{
     includeNestedTables: boolean;
@@ -140,8 +142,9 @@ export async function generateCorpusBook(
   const producerOptions: ProducerEmitOptions = {
     producer: options.producer ?? 'reference',
     traps: options.traps ?? [],
+    ...(options.legacyFont ? { legacyFont: options.legacyFont } : {}),
   };
-  const producerCtx = resolveProducerContext(producerOptions);
+  const producerCtx = resolveProducerContext(producerOptions, doc.metadata.languageCode);
   const producerSuffix =
     producerCtx.producer === 'reference' && producerCtx.explicitTraps.length === 0
       ? ''
@@ -166,7 +169,7 @@ export async function generateCorpusBook(
       bytes = await emitFullOdtBlob(doc, producerOptions);
       filename = `${baseName}.odt`;
     } else if (fmt === 'html') {
-      bytes = ENCODER.encode(emitFullHtml(doc));
+      bytes = ENCODER.encode(emitFullHtml(doc, producerOptions));
       filename = `${baseName}.html`;
     } else if (fmt === 'md') {
       bytes = ENCODER.encode(emitFullMarkdown(doc, producerOptions));
@@ -175,7 +178,7 @@ export async function generateCorpusBook(
       bytes = ENCODER.encode(emitFullText(doc, producerOptions));
       filename = `${baseName}.txt`;
     } else {
-      bytes = await emitFullEpubBlob(doc);
+      bytes = await emitFullEpubBlob(doc, producerOptions);
       filename = `${baseName}.epub`;
     }
 
@@ -190,7 +193,7 @@ export async function generateCorpusBook(
   }
 
   // Include external images/ files when Markdown + plates are enabled so relative links resolve
-  if (formatsSelection.md && config.includeEmbeddedPlates) {
+  if (formatsSelection.md && config.includeEmbeddedPlates && !producerCtx.effectiveTraps.has('seeded-mole')) {
     const usedPlateIds = new Set<string>();
     for (const sec of doc.sections) {
       for (const pid of sec.plateIds) usedPlateIds.add(pid);
@@ -258,7 +261,9 @@ export function formatSha256Sums(entries: { path: string; sha256: string }[]): s
  * Packages one or more generated corpus books into a single byte-deterministic ZIP archive
  * containing each book's files, its `manifest.json`, and a root `SHA256SUMS` file.
  */
-export async function packageCorpusZip(books: GeneratedCorpusBook[]): Promise<Uint8Array> {
+export async function packageCorpusZip(
+  books: ReadonlyArray<Pick<GeneratedCorpusBook, 'slug' | 'artifacts'>>
+): Promise<Uint8Array> {
   const entries: DeterministicZipEntry[] = [];
   const sumRows: { path: string; sha256: string }[] = [];
 

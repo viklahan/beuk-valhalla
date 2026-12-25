@@ -82,6 +82,26 @@ export const TRAP_CATALOGUE: Record<TrapId, TrapDefinition> = {
       'Exercises manifest expectedBehaviour: "warn" with structureSignals: ["none"] so Beuk can verify it warns users on truly unstructured manuscripts.',
     formatsAffected: ['docx', 'odt', 'rtf', 'md', 'txt'],
   },
+  'legacy-font-encoding': {
+    id: 'legacy-font-encoding',
+    label: 'Legacy Non-Unicode Font Encoding (Shree-Lipi 7 / 4–6) [UNVERIFIED]',
+    summary:
+      'Encodes Devanagari script text as legacy 8-bit Latin/Windows-1252 glyph codes with font-family declarations (Shree-Lipi 7 SHREE-DEV7-0714 / sister font SHREE-DEV7-0708, or independent Shree-Lipi 4–6 SHREE-DEV-0708 table; extensible to Kruti Dev etc.), while preserving true Unicode NFC text in manifest.json. Marked UNVERIFIED until calibrated against a real SHREE-DEV7-0714 / SHREE-DEV-0708 specimen.',
+    whyItExists:
+      'Latin codepoints drawing Indian letters belong to the font encoding rather than the authoring app; catches importers that ingest Marathi/Hindi DTP manuscripts without detecting and converting legacy font runs.',
+    formatsAffected: ['docx', 'rtf', 'odt', 'html', 'md', 'txt', 'epub'],
+    verificationStatus: 'unverified',
+  },
+  'seeded-mole': {
+    id: 'seeded-mole',
+    label: 'Seeded Mole — Whole-File Stress Specimen (THE GLASS HARBOR)',
+    summary:
+      'Replaces the manuscript with the 30-chapter "THE GLASS HARBOR" messy-manuscript stress specimen (~52.5k words verbatim at size=small; ~120k words deterministically expanded inside each chapter at size=full — preserving mixed CRLF/bare-CR endings, 6 inconsistent chapter heading formats, 3 part dividers, dot-leader TOC, NBSP/SHY/ZWSP, Windows-1252 mojibake, mid-paragraph running headers, inline [cut this line later] notes, and ABOUT THE AUTHOR back matter). Mutually exclusive with all other structural traps.',
+    whyItExists:
+      'End-to-end whole-file ingestion stress trap ("seeded mole") testing Beuk against every real-world plain-text/word-processor defect simultaneously inside a single 30-chapter novel.',
+    formatsAffected: ['docx', 'rtf', 'odt', 'html', 'md', 'txt', 'epub'],
+    exclusive: true,
+  },
 };
 
 export const TRAP_LIST: TrapDefinition[] = Object.values(TRAP_CATALOGUE);

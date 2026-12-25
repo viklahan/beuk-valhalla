@@ -1,4 +1,8 @@
 import type { ExportFormatId } from '../../types/manuscript';
+import type {
+  LegacyFontEncodingOptions,
+  ResolvedLegacyFontEncoding,
+} from './legacyFontEncoding';
 
 export const ALL_PRODUCER_IDS = [
   'reference',
@@ -25,6 +29,8 @@ export const ALL_TRAP_IDS = [
   'heading-without-text',
   'toc-field-not-updated',
   'no-structure-signals',
+  'legacy-font-encoding',
+  'seeded-mole',
 ] as const;
 
 export type TrapId = (typeof ALL_TRAP_IDS)[number];
@@ -107,11 +113,16 @@ export interface TrapDefinition {
   summary: string;
   whyItExists: string;
   formatsAffected: ExportFormatId[];
+  /** When true, selecting this trap deselects and disables all other structural traps. */
+  exclusive?: boolean;
+  /** Verification provenance for encoding/table-backed traps. */
+  verificationStatus?: AppVerificationStatus;
 }
 
 export interface ProducerEmitOptions {
   producer?: ProducerId;
   traps?: TrapId[];
+  legacyFont?: LegacyFontEncodingOptions;
 }
 
 export interface ResolvedProducerContext {
@@ -120,4 +131,5 @@ export interface ResolvedProducerContext {
   explicitTraps: TrapId[];
   effectiveTraps: Set<TrapId>;
   isReferenceClean: boolean;
+  legacyFontEncoding?: ResolvedLegacyFontEncoding;
 }

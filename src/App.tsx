@@ -1,7 +1,18 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import BeukMark from './BeukMark';
 import type { BookManifest } from './engine/manifestGenerator';
-import type { ProducerId, ProducerProfile, TrapDefinition, TrapId } from './engine/producers';
+import {
+  DEVANAGARI_LANGUAGES,
+  type LegacyFontCatalogEntry,
+  type LegacyFontFamily,
+  type LegacyFontVersion,
+} from './engine/producers/legacyFontEncoding';
+import type {
+  ProducerId,
+  ProducerProfile,
+  TrapDefinition,
+  TrapId,
+} from './engine/producers/types';
 import { useTheme } from './theme';
 import type {
   CorpusSize,
@@ -51,10 +62,15 @@ export default function App() {
   const [languages, setLanguages] = useState<ApiLanguageItem[]>([]);
   const [producerProfiles, setProducerProfiles] = useState<ProducerProfile[]>([]);
   const [trapDefs, setTrapDefs] = useState<TrapDefinition[]>([]);
+  const [legacyFontCatalog, setLegacyFontCatalog] = useState<LegacyFontCatalogEntry[]>([]);
   const [search, setSearch] = useState('');
   const [selectedLangs, setSelectedLangs] = useState<ManuscriptLanguage[]>(['en', 'ar', 'hi', 'ja']);
   const [producer, setProducer] = useState<ProducerId>('reference');
   const [selectedTraps, setSelectedTraps] = useState<TrapId[]>([]);
+  const [legacyFontFamily, setLegacyFontFamily] = useState<LegacyFontFamily>('shreelipi');
+  const [legacyFontVersion, setLegacyFontVersion] = useState<LegacyFontVersion>('7');
+  const [legacyFontName, setLegacyFontName] = useState<string>('SHREE-DEV7-0714');
+  const [legacyFontLanguage, setLegacyFontLanguage] = useState<ManuscriptLanguage>('mr');
   const [size, setSize] = useState<CorpusSize>('small');
   const [seed, setSeed] = useState<number>(42);
   const [volumeNumber, setVolumeNumber] = useState<SeriesVolumeNumber>(1);
@@ -80,6 +96,7 @@ export default function App() {
 
   const [isGenerating, setIsGenerating] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
+  const [downloadProgress, setDownloadProgress] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [books, setBooks] = useState<GeneratedBookEntry[]>([]);
   const [activeBookIdx, setActiveBookIdx] = useState(0);
@@ -112,6 +129,7 @@ export default function App() {
       .then((data) => {
         if (Array.isArray(data.producers)) setProducerProfiles(data.producers);
         if (Array.isArray(data.traps)) setTrapDefs(data.traps);
+        if (Array.isArray(data.legacyFontCatalog)) setLegacyFontCatalog(data.legacyFontCatalog);
       })
       .catch((err) => {
         setErrorMsg(`Failed to load producer registry: ${err instanceof Error ? err.message : String(err)}`);
@@ -149,17 +167,45 @@ export default function App() {
     [producerProfiles, producer]
   );
 
+  const isSeededMoleActive = selectedTraps.includes('seeded-mole');
+  const isLegacyFontActive = selectedTraps.includes('legacy-font-encoding');
+
+  const activeLegacyFontEntry = useMemo(
+    () =>
+      legacyFontCatalog.find(
+        (entry) =>
+          entry.fontFamily === legacyFontFamily && entry.version === legacyFontVersion
+      ) ?? null,
+    [legacyFontCatalog, legacyFontFamily, legacyFontVersion]
+  );
+
   const cliCommand = useMemo(() => {
     const langArg = selectedLangs.length === 58 ? 'all' : selectedLangs.join(',') || 'en';
     const prodArg = producer !== 'reference' ? ` --producer ${producer}` : '';
     const trapArg = selectedTraps.length > 0 ? ` --trap ${selectedTraps.join(',')}` : '';
+    const legacyArg = isLegacyFontActive
+      ? ` --legacy-font-family ${legacyFontFamily} --legacy-font-version ${legacyFontVersion} --legacy-font-name ${legacyFontName} --legacy-font-lang ${legacyFontLanguage}`
+      : '';
     const fmtArg =
       selectedFormats.length === ALL_FORMATS.length
         ? ''
         : ` --formats ${selectedFormats.join(',')}`;
     const volArg = volumeNumber !== 1 ? ` --volume ${volumeNumber}` : '';
-    return `npx valhalla generate --lang ${langArg}${prodArg}${trapArg} --size ${size} --seed ${seed}${volArg}${fmtArg} --out ./corpus`;
-  }, [selectedLangs, producer, selectedTraps, selectedFormats, size, seed, volumeNumber]);
+    return `npx valhalla generate --lang ${langArg}${prodArg}${trapArg}${legacyArg} --size ${size} --seed ${seed}${volArg}${fmtArg} --out ./corpus`;
+  }, [
+    selectedLangs,
+    producer,
+    selectedTraps,
+    isLegacyFontActive,
+    legacyFontFamily,
+    legacyFontVersion,
+    legacyFontName,
+    legacyFontLanguage,
+    selectedFormats,
+    size,
+    seed,
+    volumeNumber,
+  ]);
 
   const toggleLanguage = (code: ManuscriptLanguage) => {
     setSelectedLangs((prev) =>
@@ -168,15 +214,63 @@ export default function App() {
   };
 
   const toggleTrap = (id: TrapId) => {
+    if (id === 'seeded-mole') {
+      if (selectedTraps.includes('seeded-mole')) {
+        setSelectedTraps([]);
+      } else {
+        setSelectedTraps(['seeded-mole']);
+        setSize('full');
+      }
+      return;
+    }
+    if (selectedTraps.includes('seeded-mole')) {
+      return;
+    }
+    const turningOn = !selectedTraps.includes(id);
+    if (id === 'legacy-font-encoding' && turningOn) {
+      const hasDevanagari = selectedLangs.some((c) =>
+        (DEVANAGARI_LANGUAGES as readonly string[]).includes(c)
+      );
+      if (!hasDevanagari) {
+        setSelectedLangs([legacyFontLanguage]);
+      }
+    }
     setSelectedTraps((prev) =>
       prev.includes(id) ? prev.filter((t) => t !== id) : [...prev, id]
     );
   };
 
-  const buildPayload = (responseType: 'json' | 'zip') => ({
+  const handleLegacyVersionChange = (nextVersion: LegacyFontVersion) => {
+    setLegacyFontVersion(nextVersion);
+    const matching = legacyFontCatalog.find(
+      (e) => e.fontFamily === legacyFontFamily && e.version === nextVersion
+    );
+    setLegacyFontName(
+      matching?.defaultFontName ?? (nextVersion === '4-6' ? 'SHREE-DEV-0708' : 'SHREE-DEV7-0714')
+    );
+  };
+
+  const handleLegacyLanguageChange = (nextLang: ManuscriptLanguage) => {
+    setLegacyFontLanguage(nextLang);
+    if (isLegacyFontActive && !selectedLangs.includes(nextLang)) {
+      setSelectedLangs((prev) => [...prev, nextLang]);
+    }
+  };
+
+  const buildPayload = (responseType: 'json' | 'zip' | 'zip-staged') => ({
     languages: selectedLangs,
     producer,
     ...(selectedTraps.length > 0 ? { traps: selectedTraps } : {}),
+    ...(isLegacyFontActive
+      ? {
+          legacyFont: {
+            fontFamily: legacyFontFamily,
+            version: legacyFontVersion,
+            language: legacyFontLanguage,
+            fontName: legacyFontName,
+          },
+        }
+      : {}),
     size,
     seed: Number.isFinite(seed) ? Math.trunc(seed) : 42,
     volumeNumber,
@@ -225,19 +319,61 @@ export default function App() {
 
     setErrorMsg(null);
     setIsDownloading(true);
+    setDownloadProgress('Packaging Deterministic ZIP…');
     try {
-      const res = await fetch('/api/v1/manuscript/export', {
+      const stageRes = await fetch('/api/v1/manuscript/export', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(buildPayload('zip')),
+        body: JSON.stringify(buildPayload('zip-staged')),
       });
-      if (!res.ok) {
-        const errBody = await res.json().catch(() => ({}));
-        throw new Error(errBody.error || `HTTP ${res.status}`);
+      if (!stageRes.ok) {
+        const errBody = await stageRes.json().catch(() => ({}));
+        throw new Error(errBody.error || `HTTP ${stageRes.status}`);
       }
-      const blob = await res.blob();
+      const staged: {
+        downloadUrl: string;
+        filename: string;
+        byteLength: number;
+        chunkSize?: number;
+      } = await stageRes.json();
+
+      const totalBytes = staged.byteLength;
+      const chunkSize = staged.chunkSize && staged.chunkSize > 0 ? staged.chunkSize : 8 * 1024 * 1024;
+      let blob: Blob;
+
+      if (totalBytes <= chunkSize) {
+        setDownloadProgress(`Downloading ${formatBytes(totalBytes)}…`);
+        const fileRes = await fetch(staged.downloadUrl);
+        if (!fileRes.ok) {
+          const errBody = await fileRes.json().catch(() => ({}));
+          throw new Error(errBody.error || `HTTP ${fileRes.status}`);
+        }
+        blob = await fileRes.blob();
+      } else {
+        const parts: ArrayBuffer[] = [];
+        let offset = 0;
+        while (offset < totalBytes) {
+          const end = Math.min(offset + chunkSize - 1, totalBytes - 1);
+          setDownloadProgress(
+            `Downloading ZIP (${formatBytes(offset)} / ${formatBytes(totalBytes)})…`
+          );
+          const chunkRes = await fetch(staged.downloadUrl, {
+            headers: { Range: `bytes=${offset}-${end}` },
+          });
+          if (!chunkRes.ok && chunkRes.status !== 206) {
+            const errBody = await chunkRes.json().catch(() => ({}));
+            throw new Error(errBody.error || `HTTP ${chunkRes.status}`);
+          }
+          const buf = await chunkRes.arrayBuffer();
+          parts.push(buf);
+          offset = end + 1;
+        }
+        blob = new Blob(parts, { type: 'application/zip' });
+      }
+
       const label = selectedLangs.length === 1 ? selectedLangs[0] : `${selectedLangs.length}langs`;
-      const filename = `valhalla-vol${volumeNumber}-${label}-${producer}-${size}-seed${seed}.zip`;
+      const filename =
+        staged.filename || `valhalla-vol${volumeNumber}-${label}-${producer}-${size}-seed${seed}.zip`;
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -250,6 +386,7 @@ export default function App() {
       setErrorMsg(err instanceof Error ? err.message : String(err));
     } finally {
       setIsDownloading(false);
+      setDownloadProgress(null);
     }
   };
 
@@ -475,20 +612,132 @@ export default function App() {
               <label className="vh-label">
                 Structural Traps ({selectedTraps.length} active)
               </label>
-              <div className="vh-lang-list" style={{ maxHeight: 150 }}>
-                {trapDefs.map((trap) => (
-                  <label key={trap.id} className="vh-check-item" title={trap.whyItExists}>
-                    <input
-                      type="checkbox"
-                      checked={selectedTraps.includes(trap.id)}
-                      onChange={() => toggleTrap(trap.id)}
-                    />
-                    <span className="vh-mono" style={{ fontSize: 12 }}>
-                      {trap.id}
-                    </span>
-                  </label>
-                ))}
+              <div className="vh-lang-list" style={{ maxHeight: 170 }}>
+                {trapDefs.map((trap) => {
+                  const disabledByExclusive = isSeededMoleActive && trap.id !== 'seeded-mole';
+                  return (
+                    <label
+                      key={trap.id}
+                      className={`vh-check-item${disabledByExclusive ? ' is-disabled' : ''}`}
+                      title={trap.whyItExists}
+                      aria-disabled={disabledByExclusive || undefined}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={selectedTraps.includes(trap.id)}
+                        disabled={disabledByExclusive}
+                        onChange={() => toggleTrap(trap.id)}
+                      />
+                      <span className="vh-mono" style={{ fontSize: 12 }}>
+                        {trap.id}
+                      </span>
+                      {trap.exclusive && (
+                        <span className="vh-muted" style={{ fontSize: 11 }}>
+                          (exclusive)
+                        </span>
+                      )}
+                      {trap.verificationStatus === 'unverified' && (
+                        <span className="vh-muted" style={{ fontSize: 11 }}>
+                          (UNVERIFIED)
+                        </span>
+                      )}
+                    </label>
+                  );
+                })}
               </div>
+
+              {isLegacyFontActive && (
+                <div
+                  className="vh-notice"
+                  style={{ marginTop: 10, padding: '10px 12px', fontSize: 12.5 }}
+                >
+                  <div style={{ fontWeight: 600, marginBottom: 8 }}>
+                    Legacy Font Encoding Settings{' '}
+                    <span className="vh-mono">[UNVERIFIED]</span>
+                  </div>
+                  <div className="vh-grid-2" style={{ gap: 8, marginBottom: 8 }}>
+                    <div>
+                      <label className="vh-label" htmlFor="vh-lf-family">
+                        Font Family
+                      </label>
+                      <select
+                        id="vh-lf-family"
+                        className="vh-select"
+                        value={legacyFontFamily}
+                        onChange={(e) => setLegacyFontFamily(e.target.value as LegacyFontFamily)}
+                      >
+                        <option value="shreelipi">Shree-Lipi (Devanagari)</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="vh-label" htmlFor="vh-lf-version">
+                        Table Version
+                      </label>
+                      <select
+                        id="vh-lf-version"
+                        className="vh-select"
+                        value={legacyFontVersion}
+                        onChange={(e) =>
+                          handleLegacyVersionChange(e.target.value as LegacyFontVersion)
+                        }
+                      >
+                        <option value="7">7 — Shree-Lipi 7 (SHREE-DEV7-*)</option>
+                        <option value="4-6">4-6 — Shree-Lipi 4–6 (separate table)</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div className="vh-grid-2" style={{ gap: 8, marginBottom: 8 }}>
+                    <div>
+                      <label className="vh-label" htmlFor="vh-lf-name">
+                        Font Face
+                      </label>
+                      <select
+                        id="vh-lf-name"
+                        className="vh-select vh-mono"
+                        value={legacyFontName}
+                        onChange={(e) => setLegacyFontName(e.target.value)}
+                      >
+                        {(
+                          activeLegacyFontEntry?.sisterFonts ??
+                          (legacyFontVersion === '4-6'
+                            ? ['SHREE-DEV-0708', 'SHREE-DEV-0714']
+                            : ['SHREE-DEV7-0714', 'SHREE-DEV7-0708', 'SHREE-DEV7-0709', 'SHREE-DEV7-0712'])
+                        ).map((face) => (
+                          <option key={face} value={face}>
+                            {face}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="vh-label" htmlFor="vh-lf-lang">
+                        Language
+                      </label>
+                      <select
+                        id="vh-lf-lang"
+                        className="vh-select"
+                        value={legacyFontLanguage}
+                        onChange={(e) =>
+                          handleLegacyLanguageChange(e.target.value as ManuscriptLanguage)
+                        }
+                      >
+                        {DEVANAGARI_LANGUAGES.map((code) => {
+                          const match = languages.find((l) => l.code === code);
+                          return (
+                            <option key={code} value={code}>
+                              {code} — {match ? match.englishLabel : code.toUpperCase()}
+                            </option>
+                          );
+                        })}
+                      </select>
+                    </div>
+                  </div>
+                  <div className="vh-muted" style={{ fontSize: 11.5, lineHeight: 1.45 }}>
+                    {activeLegacyFontEntry?.verificationNote ??
+                      'UNVERIFIED synthetic encoder. Shree-Lipi 7 and Shree-Lipi 4–6 use separate tables and stay marked UNVERIFIED until calibrated against a real specimen.'}
+                  </div>
+                </div>
+              )}
             </div>
           )}
 
@@ -500,14 +749,14 @@ export default function App() {
                 className={size === 'small' ? 'active' : ''}
                 onClick={() => setSize('small')}
               >
-                small (3k–5k words)
+                {isSeededMoleActive ? 'small (~52.5k verbatim)' : 'small (3k–5k words)'}
               </button>
               <button
                 type="button"
                 className={size === 'full' ? 'active' : ''}
                 onClick={() => setSize('full')}
               >
-                full (~55k words)
+                {isSeededMoleActive ? 'full (~120k expanded)' : 'full (~55k words)'}
               </button>
             </div>
           </div>
@@ -605,7 +854,9 @@ export default function App() {
               onClick={handleDownloadZip}
               disabled={isGenerating || isDownloading}
             >
-              {isDownloading ? 'Packaging Deterministic ZIP…' : 'Download Deterministic Bundle (.zip)'}
+              {isDownloading
+                ? downloadProgress || 'Packaging Deterministic ZIP…'
+                : 'Download Deterministic Bundle (.zip)'}
             </button>
           </div>
 
@@ -822,6 +1073,42 @@ export default function App() {
                       </>
                     )}
                   </div>
+                  {activeBook.manifest.legacyFontEncoding && (
+                    <div className="vh-notice" style={{ marginBottom: 12 }}>
+                      <div>
+                        <strong>Legacy Font Encoding:</strong>{' '}
+                        <span className="vh-mono">
+                          {activeBook.manifest.legacyFontEncoding.fontName}
+                        </span>{' '}
+                        (table{' '}
+                        <span className="vh-mono">
+                          {activeBook.manifest.legacyFontEncoding.tableId}
+                        </span>
+                        , version{' '}
+                        <span className="vh-mono">
+                          {activeBook.manifest.legacyFontEncoding.version}
+                        </span>
+                        ,{' '}
+                        <span className="vh-mono">
+                          {activeBook.manifest.legacyFontEncoding.verificationStatus.toUpperCase()}
+                        </span>
+                        ) ·{' '}
+                        {activeBook.manifest.legacyFontEncoding.encodedDevanagariCodePoints.toLocaleString()}{' '}
+                        Devanagari code points encoded in artifacts (manifest stays Unicode NFC).
+                      </div>
+                      <div className="vh-muted" style={{ fontSize: 12, marginTop: 4 }}>
+                        {activeBook.manifest.legacyFontEncoding.verificationNote}
+                      </div>
+                      {activeBook.manifest.legacyFontEncoding.samplePairs.length > 0 && (
+                        <div className="vh-mono" style={{ fontSize: 12, marginTop: 6 }}>
+                          Samples:{' '}
+                          {activeBook.manifest.legacyFontEncoding.samplePairs
+                            .map((p) => `${p.unicode} → ${p.encoded}`)
+                            .join('  |  ')}
+                        </div>
+                      )}
+                    </div>
+                  )}
                   <div className="vh-table-wrap">
                     <table className="vh-table">
                       <thead>

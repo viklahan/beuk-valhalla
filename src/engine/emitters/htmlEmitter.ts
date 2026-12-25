@@ -8,6 +8,13 @@ import {
 } from '../../types/manuscript';
 import { escapeXml, resolveTableGrid } from './tableGridHelper';
 import { getLanguageOption } from '../languagePacks';
+import {
+  getSeededMoleLines,
+  resolveProducerContext,
+  SEEDED_MOLE_META,
+  transformDocumentForLegacyFont,
+  type ProducerEmitOptions,
+} from '../producers';
 
 function resolveCrossRefHref(
   targetId: string,
@@ -383,7 +390,42 @@ export function emitSectionHtmlBody(
   ].join('\n');
 }
 
-export function emitFullHtml(doc: ManuscriptDocument): string {
+function emitSeededMoleHtml(doc: ManuscriptDocument): string {
+  const lines = getSeededMoleLines(doc.config.size ?? doc.metadata.size ?? 'small');
+  const paragraphs = lines
+    .map((line) => (line.length === 0 ? '    <p class="mole-line"></p>' : `    <p class="mole-line">${escapeXml(line)}</p>`))
+    .join('\n');
+
+  return `<!doctype html>
+<html lang="${SEEDED_MOLE_META.bcp47}" dir="${SEEDED_MOLE_META.direction}">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${escapeXml(SEEDED_MOLE_META.title)} — ${escapeXml(SEEDED_MOLE_META.subtitle)}</title>
+  <meta name="author" content="${escapeXml(SEEDED_MOLE_META.author)}" />
+  <style>${SHARED_EDITORIAL_CSS}
+.mole-line { white-space: pre-wrap; margin: 0; min-height: 1.2em; }
+  </style>
+</head>
+<body>
+  <main>
+${paragraphs}
+  </main>
+</body>
+</html>`;
+}
+
+export function emitFullHtml(doc: ManuscriptDocument, options?: ProducerEmitOptions): string {
+  const ctx = options ? resolveProducerContext(options, doc.metadata.languageCode) : null;
+  if (ctx?.effectiveTraps.has('seeded-mole')) {
+    return emitSeededMoleHtml(doc);
+  }
+  if (ctx?.legacyFontEncoding) {
+    doc = transformDocumentForLegacyFont(doc, ctx.legacyFontEncoding).document;
+  }
+  const legacyCssOverride = ctx?.legacyFontEncoding
+    ? `\nbody, h1, h2, h3, p, td, th, li, blockquote, figcaption { font-family: "${ctx.legacyFontEncoding.fontName.replace(/"/g, '\\"')}", serif; text-transform: none; font-variant-caps: normal; }`
+    : '';
   const tocLinks = doc.sections
     .map(
       (s) =>
@@ -402,7 +444,7 @@ export function emitFullHtml(doc: ManuscriptDocument): string {
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>${escapeXml(doc.metadata.title)} — ${escapeXml(doc.metadata.subtitle)}</title>
   <meta name="author" content="${escapeXml(doc.metadata.author)}" />
-  <style>${SHARED_EDITORIAL_CSS}</style>
+  <style>${SHARED_EDITORIAL_CSS}${legacyCssOverride}</style>
 </head>
 <body>
   <header class="title-page">

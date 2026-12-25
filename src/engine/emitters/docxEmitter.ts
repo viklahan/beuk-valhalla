@@ -19,10 +19,13 @@ import {
   DEDICATION_TEXT,
   ENGLISH_CHAPTER_WORDS,
   FICTIONAL_CONTACT_BLOCK_LINES,
+  getSeededMoleLines,
   PREFACE_PARAGRAPHS,
   PREFACE_TITLE,
   resolveProducerContext,
   sectionDisplayTitle,
+  SEEDED_MOLE_META,
+  transformDocumentForLegacyFont,
   type ProducerEmitOptions,
   type ResolvedProducerContext,
 } from '../producers';
@@ -46,10 +49,17 @@ function emitRunsDocx(
   ctx?: ResolvedProducerContext
 ): string {
   const isGoogleDocs = ctx?.producer === 'google-docs';
+  const legacyFont = ctx?.legacyFontEncoding ? escapeXml(ctx.legacyFontEncoding.fontName) : null;
   return runs
     .map((run) => {
       const rPr: string[] = [];
-      if (isGoogleDocs && !run.mono && !baseMono) {
+      if (legacyFont && !run.mono && !baseMono) {
+        rPr.push(`<w:rFonts w:ascii="${legacyFont}" w:hAnsi="${legacyFont}" w:cs="${legacyFont}"/>`);
+        if (isGoogleDocs) {
+          rPr.push('<w:sz w:val="22"/>');
+          if (!run.color && !run.xref) rPr.push('<w:color w:val="000000"/>');
+        }
+      } else if (isGoogleDocs && !run.mono && !baseMono) {
         rPr.push('<w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>');
         rPr.push('<w:sz w:val="22"/>');
         if (!run.color && !run.xref) rPr.push('<w:color w:val="000000"/>');
@@ -59,8 +69,8 @@ function emitRunsDocx(
       if (run.underline || run.xref) rPr.push('<w:u w:val="single"/>');
       if (run.dottedUnderline) rPr.push('<w:u w:val="dotted"/>');
       if (run.strike) rPr.push('<w:strike/>');
-      if (run.smallCaps) rPr.push('<w:smallCaps/>');
-      if (run.allCaps) rPr.push('<w:caps/>');
+      if (run.smallCaps && !legacyFont) rPr.push('<w:smallCaps/>');
+      if (run.allCaps && !legacyFont) rPr.push('<w:caps/>');
       if (run.superscript) rPr.push('<w:vertAlign w:val="superscript"/>');
       if (run.subscript) rPr.push('<w:vertAlign w:val="subscript"/>');
       if (run.mono || baseMono) {
@@ -235,7 +245,8 @@ function getSubheadingXml(
     return `<w:p><w:pPr>${bidi}<w:pStyle w:val="Normal"/><w:jc w:val="center"/><w:spacing w:before="200" w:after="80"/></w:pPr><w:r><w:rPr><w:b/><w:sz w:val="26"/></w:rPr><w:t>${escapeXml(text)}</w:t></w:r></w:p>`;
   }
   if (ctx.producer === 'typed-only') {
-    return `<w:p><w:pPr>${bidi}<w:pStyle w:val="Normal"/></w:pPr><w:r><w:t>${escapeXml(text.toUpperCase())}</w:t></w:r></w:p>`;
+    const outText = ctx.legacyFontEncoding ? text : text.toUpperCase();
+    return `<w:p><w:pPr>${bidi}<w:pStyle w:val="Normal"/></w:pPr><w:r><w:t>${escapeXml(outText)}</w:t></w:r></w:p>`;
   }
   if (ctx.producer === 'custom-styles') {
     return `<w:p><w:pPr>${bidi}<w:pStyle w:val="SubHeadingCustom"/><w:keepNext/><w:spacing w:before="240" w:after="100"/></w:pPr><w:r><w:t>${escapeXml(text)}</w:t></w:r></w:p>`;
@@ -461,6 +472,9 @@ function buildProducerStylesXml(
     `  <w:style w:type="paragraph" w:styleId="FootnoteText"><w:name w:val="footnote text"/><w:basedOn w:val="${ctx.producer === 'pages-observed' ? 'Default' : 'Normal'}"/><w:rPr><w:sz w:val="18"/></w:rPr></w:style>`,
   ].join('\n');
 
+  const legacyFont = ctx.legacyFontEncoding ? escapeXml(ctx.legacyFontEncoding.fontName) : null;
+  const f = (fallback: string) => legacyFont ?? fallback;
+
   const pagesFootnoteStyles =
     doc.footnotes.length > 0 ? `\n${footnoteStyles}` : '';
 
@@ -470,7 +484,7 @@ function buildProducerStylesXml(
     return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
   <w:docDefaults>
-    <w:rPrDefault><w:rPr><w:rFonts w:ascii="Georgia" w:hAnsi="Georgia" w:cs="Georgia"/><w:sz w:val="22"/><w:color w:val="18181B"/><w:lang w:val="${bcp47}" w:eastAsia="${bcp47}" w:bidi="${bcp47}"/></w:rPr></w:rPrDefault>
+    <w:rPrDefault><w:rPr><w:rFonts w:ascii="${f('Georgia')}" w:hAnsi="${f('Georgia')}" w:cs="${f('Georgia')}"/><w:sz w:val="22"/><w:color w:val="18181B"/><w:lang w:val="${bcp47}" w:eastAsia="${bcp47}" w:bidi="${bcp47}"/></w:rPr></w:rPrDefault>
     <w:pPrDefault><w:pPr>${bidi}<w:spacing w:after="120" w:line="300" w:lineRule="auto"/></w:pPr></w:pPrDefault>
   </w:docDefaults>
   <w:style w:type="paragraph" w:default="1" w:styleId="Default"><w:name w:val="Default"/></w:style>
@@ -483,7 +497,7 @@ function buildProducerStylesXml(
     return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
   <w:docDefaults>
-    <w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Calibri"/><w:sz w:val="22"/><w:color w:val="18181B"/><w:lang w:val="${bcp47}" w:eastAsia="${bcp47}" w:bidi="${bcp47}"/></w:rPr></w:rPrDefault>
+    <w:rPrDefault><w:rPr><w:rFonts w:ascii="${f('Calibri')}" w:hAnsi="${f('Calibri')}" w:cs="${f('Calibri')}"/><w:sz w:val="22"/><w:color w:val="18181B"/><w:lang w:val="${bcp47}" w:eastAsia="${bcp47}" w:bidi="${bcp47}"/></w:rPr></w:rPrDefault>
     <w:pPrDefault><w:pPr>${bidi}<w:spacing w:after="160" w:line="276" w:lineRule="auto"/></w:pPr></w:pPrDefault>
   </w:docDefaults>
   <w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style>
@@ -499,7 +513,7 @@ ${footnoteStyles}
     return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
   <w:docDefaults>
-    <w:rPrDefault><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/><w:sz w:val="22"/><w:color w:val="000000"/><w:lang w:val="${bcp47}" w:eastAsia="${bcp47}" w:bidi="${bcp47}"/></w:rPr></w:rPrDefault>
+    <w:rPrDefault><w:rPr><w:rFonts w:ascii="${f('Arial')}" w:hAnsi="${f('Arial')}" w:cs="${f('Arial')}"/><w:sz w:val="22"/><w:color w:val="000000"/><w:lang w:val="${bcp47}" w:eastAsia="${bcp47}" w:bidi="${bcp47}"/></w:rPr></w:rPrDefault>
     <w:pPrDefault><w:pPr>${bidi}<w:spacing w:after="0" w:line="276" w:lineRule="auto"/></w:pPr></w:pPrDefault>
   </w:docDefaults>
   <w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style>
@@ -515,11 +529,11 @@ ${footnoteStyles}
     return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
   <w:docDefaults>
-    <w:rPrDefault><w:rPr><w:rFonts w:ascii="Liberation Serif" w:hAnsi="Liberation Serif" w:cs="Liberation Serif"/><w:sz w:val="24"/><w:color w:val="000000"/><w:lang w:val="${bcp47}" w:eastAsia="${bcp47}" w:bidi="${bcp47}"/></w:rPr></w:rPrDefault>
+    <w:rPrDefault><w:rPr><w:rFonts w:ascii="${f('Liberation Serif')}" w:hAnsi="${f('Liberation Serif')}" w:cs="${f('Liberation Serif')}"/><w:sz w:val="24"/><w:color w:val="000000"/><w:lang w:val="${bcp47}" w:eastAsia="${bcp47}" w:bidi="${bcp47}"/></w:rPr></w:rPrDefault>
     <w:pPrDefault><w:pPr>${bidi}<w:spacing w:after="140" w:line="276" w:lineRule="auto"/></w:pPr></w:pPrDefault>
   </w:docDefaults>
   <w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style>
-  <w:style w:type="paragraph" w:styleId="Heading"><w:name w:val="Heading"/><w:basedOn w:val="Normal"/><w:pPr><w:keepNext/></w:pPr><w:rPr><w:rFonts w:ascii="Liberation Sans" w:hAnsi="Liberation Sans"/></w:rPr></w:style>
+  <w:style w:type="paragraph" w:styleId="Heading"><w:name w:val="Heading"/><w:basedOn w:val="Normal"/><w:pPr><w:keepNext/></w:pPr><w:rPr><w:rFonts w:ascii="${f('Liberation Sans')}" w:hAnsi="${f('Liberation Sans')}"/></w:rPr></w:style>
   <w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="Heading 1"/><w:basedOn w:val="Heading"/><w:pPr><w:keepNext/><w:outlineLvl w:val="0"/></w:pPr><w:rPr><w:b/><w:sz w:val="36"/></w:rPr></w:style>
   <w:style w:type="paragraph" w:styleId="ChapterHeadingLO"><w:name w:val="Chapter Heading"/><w:basedOn w:val="Heading"/><w:pPr><w:keepNext/><w:outlineLvl w:val="0"/></w:pPr><w:rPr><w:b/><w:sz w:val="36"/></w:rPr></w:style>
   <w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="Heading 2"/><w:basedOn w:val="Heading"/><w:pPr><w:keepNext/><w:outlineLvl w:val="1"/></w:pPr><w:rPr><w:b/><w:sz w:val="28"/></w:rPr></w:style>${tocStyleDef}
@@ -531,7 +545,7 @@ ${footnoteStyles}
     return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
   <w:docDefaults>
-    <w:rPrDefault><w:rPr><w:rFonts w:ascii="EB Garamond" w:hAnsi="EB Garamond" w:cs="EB Garamond"/><w:sz w:val="22"/><w:color w:val="18181B"/><w:lang w:val="${bcp47}" w:eastAsia="${bcp47}" w:bidi="${bcp47}"/></w:rPr></w:rPrDefault>
+    <w:rPrDefault><w:rPr><w:rFonts w:ascii="${f('EB Garamond')}" w:hAnsi="${f('EB Garamond')}" w:cs="${f('EB Garamond')}"/><w:sz w:val="22"/><w:color w:val="18181B"/><w:lang w:val="${bcp47}" w:eastAsia="${bcp47}" w:bidi="${bcp47}"/></w:rPr></w:rPrDefault>
     <w:pPrDefault><w:pPr>${bidi}<w:spacing w:after="120" w:line="320" w:lineRule="auto"/></w:pPr></w:pPrDefault>
   </w:docDefaults>
   <w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style>
@@ -551,7 +565,7 @@ ${footnoteStyles}
     return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
   <w:docDefaults>
-    <w:rPrDefault><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/><w:sz w:val="24"/><w:color w:val="000000"/><w:lang w:val="${bcp47}" w:eastAsia="${bcp47}" w:bidi="${bcp47}"/></w:rPr></w:rPrDefault>
+    <w:rPrDefault><w:rPr><w:rFonts w:ascii="${f('Times New Roman')}" w:hAnsi="${f('Times New Roman')}" w:cs="${f('Times New Roman')}"/><w:sz w:val="24"/><w:color w:val="000000"/><w:lang w:val="${bcp47}" w:eastAsia="${bcp47}" w:bidi="${bcp47}"/></w:rPr></w:rPrDefault>
     <w:pPrDefault><w:pPr>${bidi}<w:spacing w:after="120" w:line="360" w:lineRule="auto"/></w:pPr></w:pPrDefault>
   </w:docDefaults>
   <w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style>${tocStyleDef}
@@ -563,12 +577,12 @@ ${footnoteStyles}
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
   <w:docDefaults>
-    <w:rPrDefault><w:rPr><w:rFonts w:ascii="EB Garamond" w:hAnsi="EB Garamond" w:cs="EB Garamond"/><w:sz w:val="22"/><w:color w:val="18181B"/><w:lang w:val="${bcp47}" w:eastAsia="${bcp47}" w:bidi="${bcp47}"/></w:rPr></w:rPrDefault>
+    <w:rPrDefault><w:rPr><w:rFonts w:ascii="${f('EB Garamond')}" w:hAnsi="${f('EB Garamond')}" w:cs="${f('EB Garamond')}"/><w:sz w:val="22"/><w:color w:val="18181B"/><w:lang w:val="${bcp47}" w:eastAsia="${bcp47}" w:bidi="${bcp47}"/></w:rPr></w:rPrDefault>
     <w:pPrDefault><w:pPr>${bidi}<w:spacing w:after="120" w:line="330" w:lineRule="auto"/></w:pPr></w:pPrDefault>
   </w:docDefaults>
   <w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style>
   <w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:rPr><w:b/><w:sz w:val="38"/><w:color w:val="18181B"/></w:rPr></w:style>
-  <w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/><w:basedOn w:val="Normal"/><w:rPr><w:rFonts w:ascii="Plus Jakarta Sans" w:hAnsi="Plus Jakarta Sans"/><w:b/><w:sz w:val="26"/><w:color w:val="18181B"/></w:rPr></w:style>${tocStyleDef}
+  <w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/><w:basedOn w:val="Normal"/><w:rPr><w:rFonts w:ascii="${f('Plus Jakarta Sans')}" w:hAnsi="${f('Plus Jakarta Sans')}"/><w:b/><w:sz w:val="26"/><w:color w:val="18181B"/></w:rPr></w:style>${tocStyleDef}
 ${footnoteStyles}
 </w:styles>`;
 }
@@ -623,8 +637,10 @@ function emitProducerHeadingDocx(
     case 'word-mac':
       return `<w:p><w:pPr>${bidi}<w:pStyle w:val="Heading1"/></w:pPr>${bookmarkXml}<w:r><w:t>${escapeXml(title)}</w:t></w:r></w:p>`;
 
-    case 'google-docs':
-      return `<w:p><w:pPr>${bidi}<w:pStyle w:val="Heading1"/><w:spacing w:before="320" w:after="120"/></w:pPr>${bookmarkXml}<w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial"/><w:sz w:val="40"/><w:color w:val="000000"/></w:rPr><w:t>${escapeXml(title)}</w:t></w:r></w:p>`;
+    case 'google-docs': {
+      const gFont = ctx.legacyFontEncoding ? escapeXml(ctx.legacyFontEncoding.fontName) : 'Arial';
+      return `<w:p><w:pPr>${bidi}<w:pStyle w:val="Heading1"/><w:spacing w:before="320" w:after="120"/></w:pPr>${bookmarkXml}<w:r><w:rPr><w:rFonts w:ascii="${gFont}" w:hAnsi="${gFont}"/><w:sz w:val="40"/><w:color w:val="000000"/></w:rPr><w:t>${escapeXml(title)}</w:t></w:r></w:p>`;
+    }
 
     case 'libreoffice': {
       const styleId = isChapter && chapterOrdinal % 2 === 0 ? 'ChapterHeadingLO' : 'Heading1';
@@ -651,7 +667,11 @@ function emitProducerHeadingDocx(
     }
 
     case 'hand-formatted': {
-      const label = isChapter ? `CHAPTER ${chapterOrdinal}` : title.toUpperCase();
+      const label = isChapter
+        ? `CHAPTER ${chapterOrdinal}`
+        : ctx.legacyFontEncoding
+          ? title
+          : title.toUpperCase();
       const lines = [
         `<w:p><w:pPr>${bidi}<w:pStyle w:val="Normal"/><w:jc w:val="center"/><w:spacing w:before="480" w:after="120"/></w:pPr>${bookmarkXml}<w:r><w:rPr><w:b/><w:sz w:val="36"/></w:rPr><w:t>${escapeXml(label)}</w:t></w:r></w:p>`,
       ];
@@ -664,11 +684,12 @@ function emitProducerHeadingDocx(
     }
 
     case 'typed-only': {
+      const upperOrRaw = ctx.legacyFontEncoding ? title : title.toUpperCase();
       const text = isChapter
         ? sectionIndex % 2 === 0
           ? `${chapterOrdinal}. ${title}`
-          : title.toUpperCase()
-        : title.toUpperCase();
+          : upperOrRaw
+        : upperOrRaw;
       return `<w:p><w:pPr>${bidi}<w:pStyle w:val="Normal"/></w:pPr>${bookmarkXml}<w:r><w:t>${escapeXml(text)}</w:t></w:r></w:p>`;
     }
 
@@ -773,10 +794,11 @@ function emitProducerDocumentBodyXml(
       `<w:p><w:pPr>${bidi}<w:pStyle w:val="Body"/></w:pPr><w:r><w:t>${escapeXml(`By ${doc.metadata.author}`)}</w:t></w:r></w:p>`
     );
   } else if (ctx.producer === 'google-docs') {
+    const gFont = ctx.legacyFontEncoding ? escapeXml(ctx.legacyFontEncoding.fontName) : 'Arial';
     parts.push(
-      `<w:p><w:pPr>${bidi}<w:pStyle w:val="Title"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial"/><w:sz w:val="52"/></w:rPr><w:t>${escapeXml(bookTitle)}</w:t></w:r></w:p>`,
-      `<w:p><w:pPr>${bidi}<w:pStyle w:val="Subtitle"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial"/><w:sz w:val="30"/></w:rPr><w:t>${escapeXml(doc.metadata.subtitle)}</w:t></w:r></w:p>`,
-      `<w:p><w:pPr>${bidi}<w:pStyle w:val="Normal"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial"/><w:sz w:val="22"/></w:rPr><w:t>${escapeXml(`By ${doc.metadata.author} · ${doc.metadata.imprint}`)}</w:t></w:r></w:p>`
+      `<w:p><w:pPr>${bidi}<w:pStyle w:val="Title"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="${gFont}" w:hAnsi="${gFont}"/><w:sz w:val="52"/></w:rPr><w:t>${escapeXml(bookTitle)}</w:t></w:r></w:p>`,
+      `<w:p><w:pPr>${bidi}<w:pStyle w:val="Subtitle"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="${gFont}" w:hAnsi="${gFont}"/><w:sz w:val="30"/></w:rPr><w:t>${escapeXml(doc.metadata.subtitle)}</w:t></w:r></w:p>`,
+      `<w:p><w:pPr>${bidi}<w:pStyle w:val="Normal"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="${gFont}" w:hAnsi="${gFont}"/><w:sz w:val="22"/></w:rPr><w:t>${escapeXml(`By ${doc.metadata.author} · ${doc.metadata.imprint}`)}</w:t></w:r></w:p>`
     );
   } else if (noSignals || ctx.producer === 'typed-only') {
     parts.push(
@@ -785,8 +807,9 @@ function emitProducerDocumentBodyXml(
       `<w:p><w:pPr>${bidi}<w:pStyle w:val="Normal"/></w:pPr><w:r><w:t>${escapeXml(`By ${doc.metadata.author}`)}</w:t></w:r></w:p>`
     );
   } else {
+    const seriesLabel = ctx.legacyFontEncoding ? doc.metadata.series : doc.metadata.series.toUpperCase();
     parts.push(
-      `<w:p><w:pPr>${bidi}<w:pStyle w:val="${bodyStyleId}"/><w:jc w:val="center"/><w:spacing w:before="480" w:after="120"/></w:pPr><w:r><w:rPr><w:sz w:val="18"/><w:color w:val="1D4ED8"/></w:rPr><w:t>${escapeXml(doc.metadata.series.toUpperCase())}</w:t></w:r></w:p>`,
+      `<w:p><w:pPr>${bidi}<w:pStyle w:val="${bodyStyleId}"/><w:jc w:val="center"/><w:spacing w:before="480" w:after="120"/></w:pPr><w:r><w:rPr><w:sz w:val="18"/><w:color w:val="1D4ED8"/></w:rPr><w:t>${escapeXml(seriesLabel)}</w:t></w:r></w:p>`,
       `<w:p><w:pPr>${bidi}<w:pStyle w:val="${bodyStyleId}"/><w:jc w:val="center"/><w:spacing w:after="120"/></w:pPr><w:r><w:rPr><w:b/><w:sz w:val="56"/></w:rPr><w:t>${escapeXml(bookTitle)}</w:t></w:r></w:p>`,
       `<w:p><w:pPr>${bidi}<w:pStyle w:val="${bodyStyleId}"/><w:jc w:val="center"/><w:spacing w:after="240"/></w:pPr><w:r><w:rPr><w:i/><w:sz w:val="26"/><w:color w:val="52525B"/></w:rPr><w:t>${escapeXml(doc.metadata.subtitle)}</w:t></w:r></w:p>`,
       `<w:p><w:pPr>${bidi}<w:pStyle w:val="${bodyStyleId}"/><w:jc w:val="center"/><w:spacing w:after="360"/></w:pPr><w:r><w:rPr><w:sz w:val="20"/></w:rPr><w:t>${escapeXml(`By ${doc.metadata.author} · ${doc.metadata.imprint} · ISBN ${doc.metadata.isbn}`)}</w:t></w:r></w:p>`
@@ -950,11 +973,110 @@ export function emitChapterDocxXmlPreview(section: ChapterSection, doc: Manuscri
   ].join('\n');
 }
 
+async function emitSeededMoleDocxBlob(doc: ManuscriptDocument): Promise<Uint8Array> {
+  const entries: DeterministicZipEntry[] = [];
+  const addFile = (name: string, data: Uint8Array | string) => {
+    entries.push({ name, data });
+  };
+
+  addFile(
+    '[Content_Types].xml',
+    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+  <Default Extension="xml" ContentType="application/xml"/>
+  <Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>
+  <Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>
+  <Override PartName="/word/settings.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml"/>
+  <Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>
+</Types>`
+  );
+
+  addFile(
+    '_rels/.rels',
+    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>
+  <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/>
+</Relationships>`
+  );
+
+  addFile(
+    'docProps/core.xml',
+    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <dc:title>${escapeXml(SEEDED_MOLE_META.title)}</dc:title>
+  <dc:creator>${escapeXml(SEEDED_MOLE_META.author)}</dc:creator>
+  <dc:subject>${escapeXml(SEEDED_MOLE_META.subtitle)}</dc:subject>
+  <dc:language>${escapeXml(SEEDED_MOLE_META.bcp47)}</dc:language>
+  <dc:description>Beuk - Valhalla seeded-mole whole-file structural stress specimen</dc:description>
+  <dcterms:created xsi:type="dcterms:W3CDTF">${FIXED_TIMESTAMP_ISO}</dcterms:created>
+  <dcterms:modified xsi:type="dcterms:W3CDTF">${FIXED_TIMESTAMP_ISO}</dcterms:modified>
+</cp:coreProperties>`
+  );
+
+  addFile(
+    'word/_rels/document.xml.rels',
+    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rIdStyles" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
+  <Relationship Id="rIdSettings" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/settings" Target="settings.xml"/>
+</Relationships>`
+  );
+
+  addFile(
+    'word/settings.xml',
+    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:settings xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  <w:defaultTabStop w:val="720"/>
+</w:settings>`
+  );
+
+  addFile(
+    'word/styles.xml',
+    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  <w:docDefaults>
+    <w:rPrDefault><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/><w:sz w:val="22"/><w:lang w:val="${escapeXml(SEEDED_MOLE_META.bcp47)}"/></w:rPr></w:rPrDefault>
+  </w:docDefaults>
+  <w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style>
+</w:styles>`
+  );
+
+  const lines = getSeededMoleLines(doc.config.size ?? doc.metadata.size ?? 'small');
+  const bodyXml = lines
+    .map((line) =>
+      line.length === 0
+        ? '<w:p><w:pPr><w:pStyle w:val="Normal"/></w:pPr></w:p>'
+        : `<w:p><w:pPr><w:pStyle w:val="Normal"/></w:pPr><w:r><w:t xml:space="preserve">${escapeXml(line)}</w:t></w:r></w:p>`
+    )
+    .join('\n');
+
+  addFile(
+    'word/document.xml',
+    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  <w:body>
+${bodyXml}
+<w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440"/></w:sectPr>
+  </w:body>
+</w:document>`
+  );
+
+  return generateDeterministicZip(entries);
+}
+
 export async function emitFullDocxBlob(
   doc: ManuscriptDocument,
   options?: ProducerEmitOptions
 ): Promise<Uint8Array> {
-  const ctx = resolveProducerContext(options);
+  const ctx = resolveProducerContext(options, doc.metadata.languageCode);
+  if (ctx.effectiveTraps.has('seeded-mole')) {
+    return emitSeededMoleDocxBlob(doc);
+  }
+  if (ctx.legacyFontEncoding) {
+    doc = transformDocumentForLegacyFont(doc, ctx.legacyFontEncoding).document;
+  }
   const entries: DeterministicZipEntry[] = [];
   const addFile = (name: string, data: Uint8Array | string) => {
     entries.push({ name, data });

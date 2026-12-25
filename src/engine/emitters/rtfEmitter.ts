@@ -17,10 +17,13 @@ import {
   DEDICATION_TEXT,
   ENGLISH_CHAPTER_WORDS,
   FICTIONAL_CONTACT_BLOCK_LINES,
+  getSeededMoleLines,
   PREFACE_PARAGRAPHS,
   PREFACE_TITLE,
   resolveProducerContext,
   sectionDisplayTitle,
+  SEEDED_MOLE_META,
+  transformDocumentForLegacyFont,
   type ProducerEmitOptions,
   type ResolvedProducerContext,
 } from '../producers';
@@ -123,20 +126,36 @@ export function encodeRtfText(str: string): string {
   return out;
 }
 
+const HEX_TABLE: string[] = Array.from({ length: 256 }, (_, i) => i.toString(16).padStart(2, '0'));
+const RTF_HEX_CACHE = new WeakMap<Uint8Array, string>();
+
 function bytesToHex(bytes: Uint8Array): string {
-  const hexChars = '0123456789abcdef';
-  const chunks: string[] = [];
-  let line = '';
-  for (let i = 0; i < bytes.length; i++) {
-    const b = bytes[i];
-    line += hexChars[b >> 4] + hexChars[b & 0x0f];
-    if (line.length >= 128) {
-      chunks.push(line);
-      line = '';
+  const cached = RTF_HEX_CACHE.get(bytes);
+  if (cached !== undefined) return cached;
+
+  const lineCount = Math.ceil(bytes.length / 64);
+  const chunks: string[] = new Array(lineCount);
+
+  if (typeof Buffer !== 'undefined') {
+    const fullHex = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength).toString('hex');
+    for (let i = 0, c = 0; i < fullHex.length; i += 128, c++) {
+      chunks[c] = fullHex.slice(i, i + 128);
+    }
+  } else {
+    for (let c = 0; c < lineCount; c++) {
+      const start = c * 64;
+      const end = Math.min(start + 64, bytes.length);
+      let line = '';
+      for (let i = start; i < end; i++) {
+        line += HEX_TABLE[bytes[i]];
+      }
+      chunks[c] = line;
     }
   }
-  if (line.length > 0) chunks.push(line);
-  return chunks.join('\n');
+
+  const result = chunks.join('\n');
+  RTF_HEX_CACHE.set(bytes, result);
+  return result;
 }
 
 function emitInlineRuns(
@@ -503,13 +522,16 @@ function emitBlockRtf(block: ContentBlock, doc: ManuscriptDocument, includeFullI
   }
 }
 
-export function buildRtfHeader(doc: ManuscriptDocument): string {
+export function buildRtfHeader(doc: ManuscriptDocument, ctx?: ResolvedProducerContext): string {
   const lcid = RTF_LCID_MAP[doc.metadata.languageCode] ?? 1033;
+  const legacyFont = ctx?.legacyFontEncoding ? encodeRtfText(ctx.legacyFontEncoding.fontName) : null;
+  const f0 = legacyFont ? `{\\f0\\fnil\\fcharset0\\fprq2 ${legacyFont};}` : `{\\f0\\froman\\fcharset0\\fprq2 EB Garamond;}`;
+  const f1 = legacyFont ? `{\\f1\\fnil\\fcharset0\\fprq2 ${legacyFont};}` : `{\\f1\\fswiss\\fcharset0\\fprq2 Plus Jakarta Sans;}`;
   return [
     `{\\rtf1\\ansi\\ansicpg1252\\deff0\\nouicompat\\deflang${lcid}\\deflangfe${lcid}`,
     `{\\fonttbl`,
-    `{\\f0\\froman\\fcharset0\\fprq2 EB Garamond;}`,
-    `{\\f1\\fswiss\\fcharset0\\fprq2 Plus Jakarta Sans;}`,
+    f0,
+    f1,
     `{\\f2\\fmodern\\fcharset0\\fprq1 Courier Prime;}`,
     `{\\f3\\fnil\\fcharset0\\fprq2 Segoe UI Symbol;}`,
     `}`,
@@ -663,7 +685,11 @@ function emitProducerRtfBody(
       return `\\pard\\plain\\outlinelevel0\\qc\\f0\\b\\fs32\\sb360\\sa180 ${bkmk}${encodeRtfText(title)}\\par`;
     }
     if (ctx.producer === 'hand-formatted') {
-      const label = isChapter ? `CHAPTER ${chapterOrdinal}` : title.toUpperCase();
+      const label = isChapter
+        ? `CHAPTER ${chapterOrdinal}`
+        : ctx.legacyFontEncoding
+          ? title
+          : title.toUpperCase();
       return isChapter
         ? [
             `\\pard\\plain\\s0\\qc\\f0\\b\\fs36\\sb360\\sa100 ${bkmk}${encodeRtfText(label)}\\par`,
@@ -719,8 +745,35 @@ function emitProducerRtfBody(
   return chunks.join('\n');
 }
 
+function emitSeededMoleRtf(doc: ManuscriptDocument): string {
+  const header = [
+    '{\\rtf1\\ansi\\ansicpg1252\\deff0\\nouicompat\\deflang1033\\uc1',
+    '{\\fonttbl{\\f0\\froman\\fcharset0 Times New Roman;}}',
+    '{\\stylesheet{\\s0\\f0\\fs22 Normal;}}',
+    `{\\info{\\title ${encodeRtfText(SEEDED_MOLE_META.title)}}{\\author ${encodeRtfText(SEEDED_MOLE_META.author)}}}`,
+    '\\paperw12240\\paperh15840\\margl1440\\margr1440\\margt1440\\margb1440\\sectd\\widowctrl',
+  ].join('\n');
+
+  const lines = getSeededMoleLines(doc.config.size ?? doc.metadata.size ?? 'small');
+  const body = lines
+    .map((line) =>
+      line.length === 0
+        ? '\\pard\\plain\\s0\\f0\\fs22 \\par'
+        : `\\pard\\plain\\s0\\f0\\fs22 ${encodeRtfText(line)}\\par`
+    )
+    .join('\n');
+
+  return `${header}\n${body}\n}`;
+}
+
 export function emitFullRtf(doc: ManuscriptDocument, options?: ProducerEmitOptions): string {
-  const ctx = resolveProducerContext(options);
+  const ctx = resolveProducerContext(options, doc.metadata.languageCode);
+  if (ctx.effectiveTraps.has('seeded-mole')) {
+    return emitSeededMoleRtf(doc);
+  }
+  if (ctx.legacyFontEncoding) {
+    doc = transformDocumentForLegacyFont(doc, ctx.legacyFontEncoding).document;
+  }
   if (ctx.isReferenceClean) {
     const parts: string[] = [buildRtfHeader(doc)];
     doc.sections.forEach((sec, idx) => {
@@ -729,7 +782,7 @@ export function emitFullRtf(doc: ManuscriptDocument, options?: ProducerEmitOptio
     parts.push('}');
     return parts.join('\n');
   }
-  return [buildRtfHeader(doc), emitProducerRtfBody(doc, ctx, true), '}'].join('\n');
+  return [buildRtfHeader(doc, ctx), emitProducerRtfBody(doc, ctx, true), '}'].join('\n');
 }
 
 export function emitChapterRtfPreview(section: ChapterSection, doc: ManuscriptDocument): string {

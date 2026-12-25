@@ -13,10 +13,12 @@ import {
   buildTypedTocEntries,
   DEDICATION_TEXT,
   FICTIONAL_CONTACT_BLOCK_LINES,
+  getSeededMoleRawText,
   PREFACE_PARAGRAPHS,
   PREFACE_TITLE,
   resolveProducerContext,
   sectionDisplayTitle,
+  transformDocumentForLegacyFont,
   type ProducerEmitOptions,
   type ResolvedProducerContext,
 } from '../producers';
@@ -297,7 +299,13 @@ function emitProducerMarkdown(doc: ManuscriptDocument, ctx: ResolvedProducerCont
 }
 
 export function emitFullMarkdown(doc: ManuscriptDocument, options?: ProducerEmitOptions): string {
-  const ctx = resolveProducerContext(options);
+  const ctx = resolveProducerContext(options, doc.metadata.languageCode);
+  if (ctx.effectiveTraps.has('seeded-mole')) {
+    return getSeededMoleRawText(doc.config.size ?? doc.metadata.size ?? 'small');
+  }
+  if (ctx.legacyFontEncoding) {
+    doc = transformDocumentForLegacyFont(doc, ctx.legacyFontEncoding).document;
+  }
   if (!ctx.isReferenceClean) {
     return emitProducerMarkdown(doc, ctx);
   }

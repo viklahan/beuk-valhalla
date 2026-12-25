@@ -19,10 +19,17 @@ import { LANGUAGE_OPTIONS } from '../engine/languagePacks';
 import { loadNodePlates } from '../engine/nodePlates';
 import {
   ALL_PRODUCER_IDS,
+  LEGACY_FONT_CATALOG,
+  LEGACY_FONT_FAMILIES,
+  LEGACY_FONT_VERSIONS,
+  normalizeTraps,
   PRODUCER_PROFILE_LIST,
   resolveProducerId,
   resolveTrapId,
   TRAP_LIST,
+  type LegacyFontEncodingOptions,
+  type LegacyFontFamily,
+  type LegacyFontVersion,
   type ProducerId,
   type TrapId,
 } from '../engine/producers';
@@ -58,21 +65,25 @@ Usage:
   valhalla generate --lang <codes|all> [options]
 
 Options for generate:
-  --lang <list>       Comma-separated language codes (e.g. ar,hi,ja) or "all" (required)
-  --producer <list>   Comma-separated producer profiles or "all" (default: reference; alias: pages)
-  --trap <list>       Comma-separated structural traps to combine with the producer profile(s)
-  --size <size>       Corpus size: "small" (3k-5k words, default) or "full" (~55k words)
-  --seed <int>        Deterministic PRNG seed (default: 42)
-  --volume <1|2|3>    Meridian Dossier volume number (default: 1)
-  --formats <list>    Comma-separated formats: docx,rtf,odt,html,md,txt,epub (default: all)
-  --out <dir>         Output directory (default: ./corpus; writes <out>/<lang>/<producer>/*)
-  --no-plates         Omit embedded image plates
-  --no-footnotes      Omit footnotes
-  --no-nested-tables  Omit nested tables
-  --no-lists          Omit multi-level custom lists
-  --no-equations      Omit scholarly equations and apparatus
-  --no-drop-caps      Omit drop caps
-  --help, -h          Show this help message
+  --lang <list>                Comma-separated language codes (e.g. ar,hi,ja) or "all" (required)
+  --producer <list>            Comma-separated producer profiles or "all" (default: reference; alias: pages)
+  --trap <list>                Comma-separated structural traps to combine with the producer profile(s)
+  --legacy-font-family <id>    Legacy font family for legacy-font-encoding trap (default: shreelipi)
+  --legacy-font-version <ver>  Legacy font table version: "7" (SHREE-DEV7-0714) or "4-6" (SHREE-DEV-0708)
+  --legacy-font-name <name>    Override declared font face (e.g. SHREE-DEV7-0714, SHREE-DEV7-0708, SHREE-DEV-0708)
+  --legacy-font-lang <code>    Target Devanagari language for legacy-font-encoding (e.g. mr, hi)
+  --size <size>                Corpus size: "small" (3k-5k words, default) or "full" (~55k words)
+  --seed <int>                 Deterministic PRNG seed (default: 42)
+  --volume <1|2|3>             Meridian Dossier volume number (default: 1)
+  --formats <list>             Comma-separated formats: docx,rtf,odt,html,md,txt,epub (default: all)
+  --out <dir>                  Output directory (default: ./corpus; writes <out>/<lang>/<producer>/*)
+  --no-plates                  Omit embedded image plates
+  --no-footnotes               Omit footnotes
+  --no-nested-tables           Omit nested tables
+  --no-lists                   Omit multi-level custom lists
+  --no-equations               Omit scholarly equations and apparatus
+  --no-drop-caps               Omit drop caps
+  --help, -h                   Show this help message
 
 Examples:
   npx valhalla list-languages
@@ -81,6 +92,7 @@ Examples:
   npx valhalla generate --lang en --size small --producer pages-observed --out ./corpus
   npx valhalla generate --lang en,mr --size small --producer reference,pages-observed --out ./corpus
   npx valhalla generate --lang en --size small --producer word-win --trap toc-field-not-updated,backslash-in-title --out ./corpus
+  npx valhalla generate --lang mr --size small --trap legacy-font-encoding --legacy-font-family shreelipi --legacy-font-version 7 --legacy-font-name SHREE-DEV7-0714 --out ./corpus
 `);
 }
 
@@ -168,16 +180,26 @@ function handleListProducers(asJson: boolean): void {
 
 function handleListTraps(asJson: boolean): void {
   if (asJson) {
-    console.log(JSON.stringify({ count: TRAP_LIST.length, traps: TRAP_LIST }, null, 2));
+    console.log(
+      JSON.stringify(
+        { count: TRAP_LIST.length, traps: TRAP_LIST, legacyFontCatalog: LEGACY_FONT_CATALOG },
+        null,
+        2
+      )
+    );
     return;
   }
 
   console.log(`Available structural traps (${TRAP_LIST.length}):\n`);
-  console.log(`${'ID'.padEnd(30)}${'FORMATS'.padEnd(22)}LABEL`);
-  console.log('-'.repeat(92));
+  console.log(`${'ID'.padEnd(30)}${'FORMATS'.padEnd(28)}LABEL`);
+  console.log('-'.repeat(98));
   for (const t of TRAP_LIST) {
+    const tags: string[] = [];
+    if (t.exclusive) tags.push('exclusive');
+    if (t.verificationStatus === 'unverified') tags.push('UNVERIFIED');
+    const suffix = tags.length > 0 ? ` [${tags.join(', ')}]` : '';
     console.log(
-      `${t.id.padEnd(30)}${t.formatsAffected.join(',').padEnd(22)}${t.label}`
+      `${t.id.padEnd(30)}${t.formatsAffected.join(',').padEnd(28)}${t.label}${suffix}`
     );
   }
 }
@@ -239,16 +261,55 @@ async function handleGenerate(flags: Record<string, string | boolean>): Promise<
 
   const rawTraps = typeof flags.trap === 'string' ? flags.trap.trim() : '';
   const traps: TrapId[] = rawTraps
-    ? Array.from(
-        new Set(
-          rawTraps
-            .split(',')
-            .map((s) => s.trim())
-            .filter(Boolean)
-            .map((s) => resolveTrapId(s))
-        )
+    ? normalizeTraps(
+        rawTraps
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean)
+          .map((s) => resolveTrapId(s))
       )
     : [];
+
+  let legacyFont: LegacyFontEncodingOptions | undefined;
+  const rawLfFamily =
+    typeof flags['legacy-font-family'] === 'string' ? flags['legacy-font-family'].trim().toLowerCase() : '';
+  const rawLfVersion =
+    typeof flags['legacy-font-version'] === 'string' ? flags['legacy-font-version'].trim() : '';
+  const rawLfName =
+    typeof flags['legacy-font-name'] === 'string' ? flags['legacy-font-name'].trim() : '';
+  const rawLfLang =
+    typeof flags['legacy-font-lang'] === 'string' ? flags['legacy-font-lang'].trim().toLowerCase() : '';
+
+  if (rawLfFamily || rawLfVersion || rawLfName || rawLfLang) {
+    legacyFont = {};
+    if (rawLfFamily) {
+      if (!(LEGACY_FONT_FAMILIES as readonly string[]).includes(rawLfFamily)) {
+        throw new Error(
+          `Unknown --legacy-font-family "${rawLfFamily}". Allowed: ${LEGACY_FONT_FAMILIES.join(', ')}.`
+        );
+      }
+      legacyFont.fontFamily = rawLfFamily as LegacyFontFamily;
+    }
+    if (rawLfVersion) {
+      if (!(LEGACY_FONT_VERSIONS as readonly string[]).includes(rawLfVersion)) {
+        throw new Error(
+          `Unknown --legacy-font-version "${rawLfVersion}". Allowed: ${LEGACY_FONT_VERSIONS.join(', ')}.`
+        );
+      }
+      legacyFont.version = rawLfVersion as LegacyFontVersion;
+    }
+    if (rawLfName) {
+      legacyFont.fontName = rawLfName;
+    }
+    if (rawLfLang) {
+      if (!VALID_LANG_SET.has(rawLfLang)) {
+        throw new Error(
+          `Unknown --legacy-font-lang "${rawLfLang}". Run "valhalla list-languages" for valid codes.`
+        );
+      }
+      legacyFont.language = rawLfLang as ManuscriptLanguage;
+    }
+  }
 
   const rawSize = typeof flags.size === 'string' ? flags.size.trim().toLowerCase() : 'small';
   if (rawSize !== 'small' && rawSize !== 'full') {
@@ -317,6 +378,7 @@ async function handleGenerate(flags: Record<string, string | boolean>): Promise<
         volumeNumber,
         producer,
         traps,
+        legacyFont,
         formats,
         features,
         plates,

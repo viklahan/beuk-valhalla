@@ -380,10 +380,24 @@ body {
   background: var(--surface-subtle);
 }
 
+.vh-check-item.is-disabled {
+  opacity: 0.42;
+  color: var(--text-muted);
+  cursor: not-allowed;
+}
+
+.vh-check-item.is-disabled:hover {
+  background: transparent;
+}
+
 .vh-check-item input[type='checkbox'] {
   flex: none;
   margin: 0;
   accent-color: var(--accent);
+}
+
+.vh-check-item input[type='checkbox']:disabled {
+  cursor: not-allowed;
 }
 
 .vh-mono {

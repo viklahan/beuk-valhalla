@@ -1,3 +1,7 @@
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import express, { type Express, type NextFunction, type Request, type Response } from 'express';
 import { z } from 'zod';
 import { parseCanonMarkdown, verifyCanonAgeMath } from '../engine/canonParser';
@@ -6,6 +10,7 @@ import {
   ALL_EXPORT_FORMATS,
   generateCorpusBook,
   packageCorpusZip,
+  type EmittedArtifact,
 } from '../engine/corpusGenerator';
 import { GENERATOR_VERSION, MANIFEST_SCHEMA_VERSION } from '../engine/determinism';
 import { ALL_EUROPEAN_LANGUAGES } from '../engine/europeanLanguagePacks';
@@ -17,9 +22,15 @@ import { loadNodePlates } from '../engine/nodePlates';
 import {
   ALL_PRODUCER_IDS,
   ALL_TRAP_IDS,
+  LEGACY_FONT_CATALOG,
+  LEGACY_FONT_FAMILIES,
+  LEGACY_FONT_VERSIONS,
+  normalizeTraps,
   PRODUCER_PROFILE_LIST,
   resolveProducerId,
   TRAP_LIST,
+  type LegacyFontFamily,
+  type LegacyFontVersion,
   type ProducerId,
   type TrapId,
 } from '../engine/producers';
@@ -40,13 +51,30 @@ import {
 
 const EUROPEAN_SET = new Set<string>(ALL_EUROPEAN_LANGUAGES);
 const INDIAN_SET = new Set<string>(ALL_INDIAN_SCHEDULED_LANGUAGES);
-const MAX_CACHED_MANIFESTS = 128;
+const MAX_CACHED_MANIFESTS = 32;
+const MAX_STAGED_BUNDLES = 4;
+const STAGED_BUNDLE_TTL_MS = 10 * 60 * 1000;
+const STAGED_CHUNK_BYTES = 8 * 1024 * 1024; // 8 MiB per ranged chunk (well under 32 MiB proxy caps)
+
+interface StagedBundleEntry {
+  filePath: string;
+  filename: string;
+  byteLength: number;
+  manifestIds: string[];
+  expiresAt: number;
+}
 
 const LanguageEnum = z.enum(ALL_MANUSCRIPT_LANGUAGES as [ManuscriptLanguage, ...ManuscriptLanguage[]]);
 const FormatEnum = z.enum(ALL_EXPORT_FORMATS as [ExportFormatId, ...ExportFormatId[]]);
 const SizeEnum = z.enum(['small', 'full']);
 const VolumeSchema = z.union([z.literal(1), z.literal(2), z.literal(3)]);
 const TrapEnum = z.enum([...ALL_TRAP_IDS] as [TrapId, ...TrapId[]]);
+const LegacyFontFamilyEnum = z.enum([
+  ...LEGACY_FONT_FAMILIES,
+] as [LegacyFontFamily, ...LegacyFontFamily[]]);
+const LegacyFontVersionEnum = z.enum([
+  ...LEGACY_FONT_VERSIONS,
+] as [LegacyFontVersion, ...LegacyFontVersion[]]);
 const ProducerInputSchema = z.string().transform((val, ctx) => {
   try {
     return resolveProducerId(val);
@@ -66,6 +94,15 @@ const ExportRequestSchema = z
     producer: ProducerInputSchema.optional(),
     producers: z.array(ProducerInputSchema).min(1).max(ALL_PRODUCER_IDS.length).optional(),
     traps: z.array(TrapEnum).max(ALL_TRAP_IDS.length).optional(),
+    legacyFont: z
+      .object({
+        fontFamily: LegacyFontFamilyEnum.optional(),
+        version: LegacyFontVersionEnum.optional(),
+        language: LanguageEnum.optional(),
+        fontName: z.string().min(1).max(80).optional(),
+      })
+      .strict()
+      .optional(),
     size: SizeEnum.default('small'),
     seed: z.number().int().min(-2147483648).max(2147483647).default(42),
     volumeNumber: VolumeSchema.default(1),
@@ -82,7 +119,7 @@ const ExportRequestSchema = z
         includeDropCaps: z.boolean().optional(),
       })
       .optional(),
-    responseType: z.enum(['json', 'zip']).default('json'),
+    responseType: z.enum(['json', 'zip', 'zip-staged']).default('json'),
   })
   .strict();
 
@@ -136,10 +173,29 @@ function buildOpenApiSpec() {
       },
       '/api/v1/manuscript/export': {
         post: {
-          summary: 'Generate deterministic test book(s) across selected formats, producer profiles, and traps, returning manifest(s) or ZIP bundle',
+          summary: 'Generate deterministic test book(s) across selected formats, producer profiles, and traps, returning manifest(s), direct ZIP, or staged ranged ZIP handle',
           responses: {
-            '200': { description: 'Generated corpus JSON with manifests or application/zip archive' },
+            '200': { description: 'Generated corpus JSON with manifests, application/zip archive, or staged bundle metadata' },
             '400': { description: 'Invalid request parameters' },
+          },
+        },
+      },
+      '/api/v1/manuscript/bundle/{token}': {
+        get: {
+          summary: 'Download a staged deterministic ZIP bundle with full HTTP Range (206 Partial Content) support',
+          parameters: [
+            {
+              name: 'token',
+              in: 'path',
+              required: true,
+              schema: { type: 'string' },
+            },
+          ],
+          responses: {
+            '200': { description: 'Complete application/zip archive' },
+            '206': { description: 'Byte range slice of the application/zip archive' },
+            '404': { description: 'Staged bundle token not found or expired' },
+            '416': { description: 'Requested byte range not satisfiable' },
           },
         },
       },
@@ -185,6 +241,53 @@ export function createApp(): Express {
   app.use(express.json({ limit: '2mb' }));
 
   const manifestStore = new Map<string, BookManifest>();
+  const stagedBundles = new Map<string, StagedBundleEntry>();
+
+  const unlinkQuietly = (filePath: string) => {
+    try {
+      fs.unlinkSync(filePath);
+    } catch {
+      // Ignore already-removed temp files
+    }
+  };
+
+  const pruneStagedBundles = () => {
+    const now = Date.now();
+    for (const [token, entry] of stagedBundles.entries()) {
+      if (entry.expiresAt <= now) {
+        stagedBundles.delete(token);
+        unlinkQuietly(entry.filePath);
+      }
+    }
+    while (stagedBundles.size > MAX_STAGED_BUNDLES) {
+      const oldestToken = stagedBundles.keys().next().value;
+      if (!oldestToken) break;
+      const oldest = stagedBundles.get(oldestToken);
+      stagedBundles.delete(oldestToken);
+      if (oldest) unlinkQuietly(oldest.filePath);
+    }
+  };
+
+  const stageZipBundle = (
+    zipBytes: Uint8Array,
+    filename: string,
+    manifestIds: string[]
+  ): { token: string; entry: StagedBundleEntry } => {
+    pruneStagedBundles();
+    const token = crypto.randomBytes(16).toString('hex');
+    const filePath = path.join(os.tmpdir(), `valhalla-bundle-${token}.zip`);
+    fs.writeFileSync(filePath, zipBytes);
+    const entry: StagedBundleEntry = {
+      filePath,
+      filename,
+      byteLength: zipBytes.byteLength,
+      manifestIds,
+      expiresAt: Date.now() + STAGED_BUNDLE_TTL_MS,
+    };
+    stagedBundles.set(token, entry);
+    pruneStagedBundles();
+    return { token, entry };
+  };
 
   const rememberManifest = (id: string, manifest: BookManifest) => {
     if (manifestStore.has(id)) {
@@ -236,6 +339,7 @@ export function createApp(): Express {
       producers: PRODUCER_PROFILE_LIST,
       trapsCount: TRAP_LIST.length,
       traps: TRAP_LIST,
+      legacyFontCatalog: LEGACY_FONT_CATALOG,
     });
   });
 
@@ -277,12 +381,21 @@ export function createApp(): Express {
       const targetProducers: ProducerId[] = data.producers
         ? Array.from(new Set(data.producers))
         : [data.producer ?? 'reference'];
-      const targetTraps: TrapId[] = data.traps ? Array.from(new Set(data.traps)) : [];
+      const targetTraps: TrapId[] = normalizeTraps(data.traps);
 
       const includePlates = data.features?.includeEmbeddedPlates ?? true;
       const plates = includePlates ? loadNodePlates(data.size as CorpusSize) : [];
 
-      const books = [];
+      const wantsZip = data.responseType === 'zip' || data.responseType === 'zip-staged';
+      const zipBookParts: Array<{ slug: string; manifestId: string; artifacts: EmittedArtifact[] }> = [];
+      const jsonBooks: Array<{
+        slug: string;
+        manifestId: string;
+        manifestUrl: string;
+        totalBytes: number;
+        manifest: BookManifest;
+      }> = [];
+
       for (const lang of targetLanguages) {
         for (const producer of targetProducers) {
           const book = await generateCorpusBook({
@@ -292,28 +405,61 @@ export function createApp(): Express {
             volumeNumber: data.volumeNumber as SeriesVolumeNumber,
             producer,
             traps: targetTraps,
+            legacyFont: data.legacyFont,
             formats: data.formats,
             features: data.features,
             plates,
           });
           rememberManifest(book.manifestId, book.manifest);
-          books.push(book);
+          if (wantsZip) {
+            // Release full ManuscriptDocument AST and manifestJson immediately to keep heap low
+            zipBookParts.push({
+              slug: book.slug,
+              manifestId: book.manifestId,
+              artifacts: book.artifacts,
+            });
+          } else {
+            jsonBooks.push({
+              slug: book.slug,
+              manifestId: book.manifestId,
+              manifestUrl: `/api/v1/manifest/${book.manifestId}`,
+              totalBytes: book.totalBytes,
+              manifest: book.manifest,
+            });
+          }
         }
       }
 
-      if (data.responseType === 'zip') {
-        const zipBytes = await packageCorpusZip(books);
+      if (wantsZip) {
+        const zipBytes = await packageCorpusZip(zipBookParts);
+        const manifestIds = zipBookParts.map((b) => b.manifestId);
+        // Drop per-book artifact buffers as soon as the ZIP archive is built
+        zipBookParts.length = 0;
+
         const langLabel =
           targetLanguages.length === 1 ? targetLanguages[0] : `${targetLanguages.length}langs`;
         const prodLabel =
           targetProducers.length === 1 ? targetProducers[0] : `${targetProducers.length}producers`;
         const zipName = `valhalla-vol${data.volumeNumber}-${langLabel}-${prodLabel}-${data.size}-seed${data.seed}.zip`;
+
+        if (data.responseType === 'zip-staged') {
+          const { token, entry } = stageZipBundle(zipBytes, zipName, manifestIds);
+          res.json({
+            ok: true,
+            downloadToken: token,
+            downloadUrl: `/api/v1/manuscript/bundle/${token}`,
+            filename: entry.filename,
+            byteLength: entry.byteLength,
+            chunkSize: STAGED_CHUNK_BYTES,
+            manifestIds: entry.manifestIds,
+          });
+          return;
+        }
+
         res.setHeader('Content-Type', 'application/zip');
         res.setHeader('Content-Disposition', `attachment; filename="${zipName}"`);
-        res.setHeader(
-          'X-Valhalla-Manifest-Ids',
-          books.map((b) => b.manifestId).join(',')
-        );
+        res.setHeader('X-Valhalla-Manifest-Ids', manifestIds.join(','));
+        res.setHeader('X-Accel-Buffering', 'no');
         res.send(Buffer.from(zipBytes));
         return;
       }
@@ -321,15 +467,65 @@ export function createApp(): Express {
       res.json({
         ok: true,
         generatorVersion: GENERATOR_VERSION,
-        count: books.length,
-        books: books.map((b) => ({
-          slug: b.slug,
-          manifestId: b.manifestId,
-          manifestUrl: `/api/v1/manifest/${b.manifestId}`,
-          totalBytes: b.totalBytes,
-          manifest: b.manifest,
-        })),
+        count: jsonBooks.length,
+        books: jsonBooks,
       });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.get('/api/v1/manuscript/bundle/:token', (req: Request, res: Response, next: NextFunction) => {
+    try {
+      pruneStagedBundles();
+      const token = String(req.params.token || '');
+      if (!/^[a-f0-9]{24,64}$/.test(token)) {
+        res.status(400).json({ error: 'Invalid bundle token format' });
+        return;
+      }
+      const entry = stagedBundles.get(token);
+      if (!entry || !fs.existsSync(entry.filePath)) {
+        if (entry) stagedBundles.delete(token);
+        res.status(404).json({ error: 'Staged bundle not found or expired' });
+        return;
+      }
+
+      const total = entry.byteLength;
+      res.setHeader('Content-Type', 'application/zip');
+      res.setHeader('Content-Disposition', `attachment; filename="${entry.filename}"`);
+      res.setHeader('Accept-Ranges', 'bytes');
+      res.setHeader('Cache-Control', 'no-store');
+      res.setHeader('X-Accel-Buffering', 'no');
+      res.setHeader('X-Valhalla-Manifest-Ids', entry.manifestIds.join(','));
+
+      const rangeHeader = req.headers.range;
+      if (rangeHeader) {
+        const match = /^bytes=(\d+)-(\d*)$/.exec(rangeHeader.trim());
+        if (!match) {
+          res.status(416).setHeader('Content-Range', `bytes */${total}`).end();
+          return;
+        }
+        const start = Number(match[1]);
+        const requestedEnd = match[2] ? Number(match[2]) : Math.min(start + STAGED_CHUNK_BYTES - 1, total - 1);
+        const end = Math.min(requestedEnd, total - 1);
+        if (!Number.isInteger(start) || !Number.isInteger(end) || start < 0 || start > end || start >= total) {
+          res.status(416).setHeader('Content-Range', `bytes */${total}`).end();
+          return;
+        }
+        res.status(206);
+        res.setHeader('Content-Range', `bytes ${start}-${end}/${total}`);
+        res.setHeader('Content-Length', String(end - start + 1));
+        const stream = fs.createReadStream(entry.filePath, { start, end });
+        stream.on('error', next);
+        stream.pipe(res);
+        return;
+      }
+
+      res.status(200);
+      res.setHeader('Content-Length', String(total));
+      const stream = fs.createReadStream(entry.filePath);
+      stream.on('error', next);
+      stream.pipe(res);
     } catch (err) {
       next(err);
     }
@@ -397,6 +593,7 @@ export function createApp(): Express {
   });
 
   app.use((err: unknown, req: Request, res: Response, next: NextFunction) => {
+    console.error('[valhalla] unhandled error:', err);
     if (res.headersSent) {
       next(err);
       return;

@@ -18,10 +18,13 @@ import {
   buildTypedTocEntries,
   DEDICATION_TEXT,
   FICTIONAL_CONTACT_BLOCK_LINES,
+  getSeededMoleLines,
   PREFACE_PARAGRAPHS,
   PREFACE_TITLE,
   resolveProducerContext,
   sectionDisplayTitle,
+  SEEDED_MOLE_META,
+  transformDocumentForLegacyFont,
   type ProducerEmitOptions,
   type ResolvedProducerContext,
 } from '../producers';
@@ -284,8 +287,9 @@ function emitProducerSectionsOdtXml(
   const bookTitle = applyTitleTraps(doc.metadata.title, true, ctx);
 
   // Title page
+  const seriesLabel = ctx.legacyFontEncoding ? doc.metadata.series : doc.metadata.series.toUpperCase();
   parts.push(
-    `<text:p text:style-name="P_Center"><text:span text:style-name="T_Accent">${escapeXml(doc.metadata.series.toUpperCase())}</text:span></text:p>`,
+    `<text:p text:style-name="P_Center"><text:span text:style-name="T_Accent">${escapeXml(seriesLabel)}</text:span></text:p>`,
     noSignals
       ? `<text:p text:style-name="P_Body">${escapeXml(bookTitle)}</text:p>`
       : `<text:h text:style-name="Title" text:outline-level="1">${escapeXml(bookTitle)}</text:h>`,
@@ -369,11 +373,104 @@ function emitProducerSectionsOdtXml(
   return parts.join('\n');
 }
 
+function escapeOdtPreservingSpaces(raw: string): string {
+  // ODF collapses consecutive ASCII spaces; preserve leading spaces and runs of 2+ spaces with <text:s/>.
+  let escaped = escapeXml(raw);
+  escaped = escaped.replace(/^ +/, (m) => `<text:s text:c="${m.length}"/>`);
+  escaped = escaped.replace(/ {2,}/g, (m) => ` <text:s text:c="${m.length - 1}"/>`);
+  return escaped;
+}
+
+async function emitSeededMoleOdtBlob(doc: ManuscriptDocument): Promise<Uint8Array> {
+  const entries: DeterministicZipEntry[] = [];
+  const addFile = (name: string, data: Uint8Array | string, compression?: 'STORE' | 'DEFLATE') => {
+    entries.push({ name, data, compression });
+  };
+
+  addFile('mimetype', 'application/vnd.oasis.opendocument.text', 'STORE');
+  addFile(
+    'META-INF/manifest.xml',
+    `<?xml version="1.0" encoding="UTF-8"?>
+<manifest:manifest xmlns:manifest="urn:oasis:names:tc:opendocument:xmlns:manifest:1.0" manifest:version="1.3">
+  <manifest:file-entry manifest:full-path="/" manifest:version="1.3" manifest:media-type="application/vnd.oasis.opendocument.text"/>
+  <manifest:file-entry manifest:full-path="content.xml" manifest:media-type="text/xml"/>
+  <manifest:file-entry manifest:full-path="styles.xml" manifest:media-type="text/xml"/>
+  <manifest:file-entry manifest:full-path="meta.xml" manifest:media-type="text/xml"/>
+</manifest:manifest>`
+  );
+  addFile(
+    'meta.xml',
+    `<?xml version="1.0" encoding="UTF-8"?>
+<office:document-meta xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:meta="urn:oasis:names:tc:opendocument:xmlns:meta:1.0" office:version="1.3">
+  <office:meta>
+    <dc:title>${escapeXml(SEEDED_MOLE_META.title)}</dc:title>
+    <dc:creator>${escapeXml(SEEDED_MOLE_META.author)}</dc:creator>
+    <dc:subject>${escapeXml(SEEDED_MOLE_META.subtitle)}</dc:subject>
+    <dc:language>${escapeXml(SEEDED_MOLE_META.bcp47)}</dc:language>
+    <dc:description>Beuk - Valhalla seeded-mole ODF 1.3 stress specimen</dc:description>
+    <meta:creation-date>${FIXED_TIMESTAMP_ISO}</meta:creation-date>
+    <dc:date>${FIXED_TIMESTAMP_ISO}</dc:date>
+  </office:meta>
+</office:document-meta>`
+  );
+  addFile(
+    'styles.xml',
+    `<?xml version="1.0" encoding="UTF-8"?>
+<office:document-styles xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0" xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" office:version="1.3">
+  <office:styles>
+    <style:default-style style:family="paragraph">
+      <style:text-properties style:font-name="Times New Roman" fo:font-size="11pt" fo:language="en" fo:country="US"/>
+    </style:default-style>
+  </office:styles>
+  <office:automatic-styles>
+    <style:page-layout style:name="pm1">
+      <style:page-layout-properties fo:page-width="21cm" fo:page-height="29.7cm" fo:margin-top="2.4cm" fo:margin-bottom="2.4cm" fo:margin-left="2.4cm" fo:margin-right="2.4cm"/>
+    </style:page-layout>
+  </office:automatic-styles>
+  <office:master-styles>
+    <style:master-page style:name="Standard" style:page-layout-name="pm1"/>
+  </office:master-styles>
+</office:document-styles>`
+  );
+
+  const lines = getSeededMoleLines(doc.config.size ?? doc.metadata.size ?? 'small');
+  const bodyXml = lines
+    .map((line) =>
+      line.length === 0
+        ? '<text:p text:style-name="P_Body"/>'
+        : `<text:p text:style-name="P_Body">${escapeOdtPreservingSpaces(line)}</text:p>`
+    )
+    .join('\n');
+
+  addFile(
+    'content.xml',
+    `<?xml version="1.0" encoding="UTF-8"?>
+<office:document-content xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0" office:version="1.3">
+  <office:automatic-styles>
+    <style:style style:name="P_Body" style:family="paragraph"/>
+  </office:automatic-styles>
+  <office:body>
+    <office:text>
+${bodyXml}
+    </office:text>
+  </office:body>
+</office:document-content>`
+  );
+
+  return generateDeterministicZip(entries, 'mimetype');
+}
+
 export async function emitFullOdtBlob(
   doc: ManuscriptDocument,
   options?: ProducerEmitOptions
 ): Promise<Uint8Array> {
-  const ctx = resolveProducerContext(options);
+  const ctx = resolveProducerContext(options, doc.metadata.languageCode);
+  if (ctx.effectiveTraps.has('seeded-mole')) {
+    return emitSeededMoleOdtBlob(doc);
+  }
+  if (ctx.legacyFontEncoding) {
+    doc = transformDocumentForLegacyFont(doc, ctx.legacyFontEncoding).document;
+  }
   const entries: DeterministicZipEntry[] = [];
   const addFile = (name: string, data: Uint8Array | string, compression?: 'STORE' | 'DEFLATE') => {
     entries.push({ name, data, compression });
@@ -431,10 +528,18 @@ ${picManifestEntries.join('\n')}
 </office:document-meta>`
   );
 
+  const legacyFontName = ctx.legacyFontEncoding ? escapeXml(ctx.legacyFontEncoding.fontName) : null;
+  const defaultOdtFont = legacyFontName ?? 'EB Garamond';
+  const headingOdtFont = legacyFontName ?? 'Liberation Sans';
+  const fontFaceDecls = legacyFontName
+    ? `\n  <office:font-face-decls>\n    <style:font-face style:name="${legacyFontName}" svg:font-family="'${legacyFontName}'"/>\n  </office:font-face-decls>`
+    : '';
+  const extraSvgNs = legacyFontName ? ' xmlns:svg="urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0"' : '';
+
   const extraOdtStyles = !ctx.isReferenceClean
     ? [
         ctx.producer === 'libreoffice'
-          ? `    <style:style style:name="Heading" style:family="paragraph"><style:paragraph-properties fo:keep-with-next="always"/><style:text-properties style:font-name="Liberation Sans"/></style:style>
+          ? `    <style:style style:name="Heading" style:family="paragraph"><style:paragraph-properties fo:keep-with-next="always"/><style:text-properties style:font-name="${headingOdtFont}"/></style:style>
     <style:style style:name="Chapter_20_Heading" style:display-name="Chapter Heading" style:family="paragraph" style:parent-style-name="Heading" style:default-outline-level="1"><style:paragraph-properties fo:keep-with-next="always" fo:margin-bottom="0.2cm"/><style:text-properties fo:font-size="19pt" fo:font-weight="bold"/></style:style>`
           : '',
         ctx.effectiveTraps.has('typed-toc-page-numbers')
@@ -453,11 +558,11 @@ ${picManifestEntries.join('\n')}
   addFile(
     'styles.xml',
     `<?xml version="1.0" encoding="UTF-8"?>
-<office:document-styles xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0" xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" office:version="1.3">
+<office:document-styles xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0" xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0"${extraSvgNs} office:version="1.3">${fontFaceDecls}
   <office:styles>
     <style:default-style style:family="paragraph">
       <style:paragraph-properties fo:line-height="142%" fo:orphans="2" fo:widows="2"${isRtl ? ' style:writing-mode="rl-tb"' : ''}/>
-      <style:text-properties style:font-name="EB Garamond" fo:font-size="11pt" fo:color="#18181B" ${langAttrs}/>
+      <style:text-properties style:font-name="${defaultOdtFont}" fo:font-size="11pt" fo:color="#18181B" ${langAttrs}/>
     </style:default-style>
     <style:style style:name="Title" style:family="paragraph"><style:paragraph-properties fo:text-align="center" fo:margin-top="0.4cm" fo:margin-bottom="0.3cm"/><style:text-properties fo:font-size="26pt" fo:font-weight="bold"/></style:style>
     <style:style ${heading1Attrs}><style:paragraph-properties fo:keep-with-next="always" fo:margin-bottom="0.2cm"/><style:text-properties fo:font-size="19pt" fo:font-weight="bold"/></style:style>

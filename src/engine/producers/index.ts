@@ -2,10 +2,12 @@ import type { ChapterSection, ManuscriptDocument } from '../../types/manuscript'
 import { CUSTOM_STYLES_PROFILE } from './customStyles';
 import { GOOGLE_DOCS_PROFILE } from './googleDocs';
 import { HAND_FORMATTED_PROFILE } from './handFormatted';
+import { resolveLegacyFontEncoding } from './legacyFontEncoding';
 import { LIBREOFFICE_PROFILE } from './libreoffice';
 import { PAGES_OBSERVED_PROFILE } from './pagesObserved';
 import { REFERENCE_PROFILE } from './reference';
 import { SCRIVENER_COMPILE_PROFILE } from './scrivenerCompile';
+import { parseSeededMole } from './seededMole';
 import { TRAP_CATALOGUE, TRAP_LIST } from './traps';
 import { TYPED_ONLY_PROFILE } from './typedOnly';
 import {
@@ -27,6 +29,8 @@ import { WORD_WIN_PROFILE } from './wordWin';
 
 export * from './types';
 export { TRAP_CATALOGUE, TRAP_LIST };
+export * from './seededMole';
+export * from './legacyFontEncoding';
 
 export const PRODUCER_PROFILES: Record<ProducerId, ProducerProfile> = {
   reference: REFERENCE_PROFILE,
@@ -68,11 +72,29 @@ export function resolveTrapId(raw: string): TrapId {
   throw new Error(`Unknown trap "${raw}". Allowed: ${ALL_TRAP_IDS.join(', ')}.`);
 }
 
-export function resolveProducerContext(options?: ProducerEmitOptions): ResolvedProducerContext {
+export function normalizeTraps(traps?: ReadonlyArray<TrapId>): TrapId[] {
+  const unique = Array.from(new Set(traps ?? []));
+  if (unique.includes('seeded-mole')) {
+    return ['seeded-mole'];
+  }
+  return unique.sort();
+}
+
+export function resolveProducerContext(
+  options?: ProducerEmitOptions,
+  docLanguage?: ManuscriptDocument['metadata']['languageCode']
+): ResolvedProducerContext {
   const producer: ProducerId = options?.producer ?? 'reference';
   const profile = PRODUCER_PROFILES[producer];
-  const explicitTraps: TrapId[] = Array.from(new Set(options?.traps ?? [])).sort();
-  const effectiveTraps = new Set<TrapId>([...profile.intrinsicTraps, ...explicitTraps]);
+  const explicitTraps: TrapId[] = normalizeTraps(options?.traps);
+  const isSeededMole = explicitTraps.includes('seeded-mole');
+  const effectiveTraps = isSeededMole
+    ? new Set<TrapId>(['seeded-mole'])
+    : new Set<TrapId>([...profile.intrinsicTraps, ...explicitTraps]);
+
+  const legacyFontEncoding = effectiveTraps.has('legacy-font-encoding')
+    ? resolveLegacyFontEncoding(options?.legacyFont, docLanguage)
+    : undefined;
 
   return {
     producer,
@@ -80,6 +102,7 @@ export function resolveProducerContext(options?: ProducerEmitOptions): ResolvedP
     explicitTraps,
     effectiveTraps,
     isReferenceClean: producer === 'reference' && explicitTraps.length === 0,
+    ...(legacyFontEncoding ? { legacyFontEncoding } : {}),
   };
 }
 
@@ -260,6 +283,19 @@ export function computeManifestStructure(
   options?: ProducerEmitOptions
 ): ManifestStructureTruth {
   const ctx = resolveProducerContext(options);
+
+  if (ctx.effectiveTraps.has('seeded-mole')) {
+    const parsed = parseSeededMole(doc.config.size ?? doc.metadata.size ?? 'small');
+    return {
+      producer: ctx.producer,
+      traps: ['seeded-mole'],
+      expectedSections: parsed.expectedSections,
+      expectedChapterCount: parsed.chapterTitles.length,
+      structureSignals: ['typedToc', 'typedChapterLines'],
+      expectedBehaviour: 'import-structured',
+    };
+  }
+
   const bookTitle = applyTitleTraps(doc.metadata.title.normalize('NFC'), true, ctx);
 
   const expectedSections: ExpectedSection[] = [

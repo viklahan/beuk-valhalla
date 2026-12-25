@@ -15,8 +15,13 @@ import { GENERATOR_VERSION, MANIFEST_SCHEMA_VERSION, sha256Hex } from './determi
 import { getLanguageOption } from './languagePacks';
 import {
   computeManifestStructure,
+  parseSeededMole,
+  resolveProducerContext,
+  SEEDED_MOLE_META,
+  transformDocumentForLegacyFont,
   type ExpectedBehaviour,
   type ExpectedSection,
+  type ManifestLegacyFontEncoding,
   type ProducerEmitOptions,
   type ProducerId,
   type StructureSignal,
@@ -154,6 +159,7 @@ export interface BookManifest {
   generatorVersion: string;
   producer: ProducerId;
   traps: TrapId[];
+  legacyFontEncoding?: ManifestLegacyFontEncoding;
   seed: number;
   size: CorpusSize;
   volumeNumber: SeriesVolumeNumber;
@@ -407,6 +413,86 @@ export function generateBookManifest(
   emittedFiles: ManifestEmittedFile[] = [],
   producerOptions?: ProducerEmitOptions
 ): BookManifest {
+  const ctx = resolveProducerContext(producerOptions, doc.metadata.languageCode);
+  if (ctx.effectiveTraps.has('seeded-mole')) {
+    const parsed = parseSeededMole(doc.config.size ?? doc.metadata.size ?? 'small');
+    const structure = computeManifestStructure(doc, producerOptions);
+    const bcp47 = SEEDED_MOLE_META.bcp47;
+    const sections: ManifestSection[] = [];
+    const sceneBreaks: ManifestSceneBreak[] = [];
+
+    for (const slice of parsed.sections) {
+      const canonicalPlainText = slice.paragraphs.join('\n').normalize('NFC');
+      sections.push({
+        id: slice.id,
+        kind: slice.kind,
+        numberLabel: slice.numberLabel,
+        heading: slice.heading,
+        canonicalPlainText,
+        counts: {
+          characters: countUnicodeCharacters(canonicalPlainText),
+          words: countUnicodeWords(canonicalPlainText, bcp47),
+          paragraphs: slice.paragraphs.length,
+        },
+      });
+      for (const sb of slice.sceneBreaks) {
+        sceneBreaks.push({
+          sectionId: slice.id,
+          blockIndex: sb.blockIndex,
+          glyph: sb.glyph,
+        });
+      }
+    }
+
+    return {
+      schemaVersion: MANIFEST_SCHEMA_VERSION,
+      generatorVersion: GENERATOR_VERSION,
+      producer: structure.producer,
+      traps: structure.traps,
+      seed: doc.metadata.seed ?? doc.config.seed ?? 42,
+      size: doc.metadata.size ?? doc.config.size ?? 'full',
+      volumeNumber: doc.metadata.volumeNumber ?? doc.config.volumeNumber ?? 1,
+      title: SEEDED_MOLE_META.title,
+      isbn: SEEDED_MOLE_META.isbn,
+      isFictionalIsbn: true,
+      contentOrigin: 'machine-generated-test-corpus',
+      languages: [doc.metadata.languageCode],
+      bcp47,
+      scripts: ['Latin'],
+      direction: SEEDED_MOLE_META.direction,
+      expectedSections: structure.expectedSections,
+      expectedChapterCount: structure.expectedChapterCount,
+      structureSignals: structure.structureSignals,
+      expectedBehaviour: structure.expectedBehaviour,
+      normalizationSpecimens: [],
+      totals: {
+        sections: sections.length,
+        paragraphs: sections.reduce((acc, s) => acc + s.counts.paragraphs, 0),
+        words: sections.reduce((acc, s) => acc + s.counts.words, 0),
+        characters: sections.reduce((acc, s) => acc + s.counts.characters, 0),
+        footnotes: 0,
+        tables: 0,
+        nestedTables: 0,
+        lists: 0,
+        listItems: 0,
+        images: 0,
+        sceneBreaks: sceneBreaks.length,
+        emphasisRuns: 0,
+        equations: 0,
+      },
+      sections,
+      footnotes: [],
+      tables: [],
+      lists: [],
+      images: [],
+      sceneBreaks,
+      emphasisRuns: [],
+      equations: [],
+      formatLimitations: FORMAT_LIMITATIONS,
+      files: emittedFiles,
+    };
+  }
+
   const lang = doc.metadata.languageCode;
   const langOpt = getLanguageOption(lang);
   const scriptSpec = getScriptStressSpecimen(lang);
@@ -675,12 +761,23 @@ export function generateBookManifest(
   }
 
   const structure = computeManifestStructure(doc, producerOptions);
+  const legacyFontMeta: ManifestLegacyFontEncoding | undefined = ctx.legacyFontEncoding
+    ? (() => {
+        const stats = transformDocumentForLegacyFont(doc, ctx.legacyFontEncoding);
+        return {
+          ...ctx.legacyFontEncoding,
+          encodedDevanagariCodePoints: stats.encodedDevanagariCodePoints,
+          samplePairs: stats.samplePairs,
+        };
+      })()
+    : undefined;
 
   return {
     schemaVersion: MANIFEST_SCHEMA_VERSION,
     generatorVersion: GENERATOR_VERSION,
     producer: structure.producer,
     traps: structure.traps,
+    ...(legacyFontMeta ? { legacyFontEncoding: legacyFontMeta } : {}),
     seed: doc.metadata.seed ?? doc.config.seed ?? 42,
     size: doc.metadata.size ?? doc.config.size ?? 'full',
     volumeNumber: doc.metadata.volumeNumber ?? doc.config.volumeNumber ?? 1,
