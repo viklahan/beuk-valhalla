@@ -1,5 +1,6 @@
 import type {
   BundleFormatSelection,
+  CorpusMode,
   CorpusSize,
   ExportFormatId,
   GeometricPlate,
@@ -26,6 +27,7 @@ import {
   ManifestEmittedFile,
 } from './manifestGenerator';
 import { buildManuscript, DEFAULT_CONFIG } from './manuscriptBuilder';
+import { buildSaneManuscript } from './saneStoryBuilder';
 import {
   resolveProducerContext,
   type LegacyFontEncodingOptions,
@@ -46,6 +48,7 @@ export const ALL_EXPORT_FORMATS: readonly ExportFormatId[] = [
 
 export interface CorpusGenerateOptions {
   language: ManuscriptLanguage;
+  mode?: CorpusMode;
   size?: CorpusSize;
   seed?: number;
   volumeNumber?: SeriesVolumeNumber;
@@ -118,38 +121,48 @@ export async function generateCorpusBook(
     throw new Error('At least one output format must be selected.');
   }
 
+  const mode: CorpusMode = options.mode ?? 'stress';
+  const isSane = mode === 'sane';
+
   const config: StressTestConfig = {
     ...DEFAULT_CONFIG,
     language: options.language,
+    ...(isSane ? { mode: 'sane' as const } : {}),
     size,
     seed,
     volumeNumber,
     boxSetVolumes: [volumeNumber],
     targetWordCount: size === 'small' ? 3600 : 55000,
     footnoteMode: 'standard',
-    includeNestedTables: options.features?.includeNestedTables ?? true,
-    includeDeepBullets: options.features?.includeDeepBullets ?? true,
-    includeUnicodeEdgeCases: options.features?.includeUnicodeEdgeCases ?? true,
-    includeFootnotes: options.features?.includeFootnotes ?? true,
-    includeScholarlyApparatus: options.features?.includeScholarlyApparatus ?? true,
-    includeEmbeddedPlates: options.features?.includeEmbeddedPlates ?? true,
+    includeNestedTables: isSane ? false : (options.features?.includeNestedTables ?? true),
+    includeDeepBullets: isSane ? false : (options.features?.includeDeepBullets ?? true),
+    includeUnicodeEdgeCases: isSane ? false : (options.features?.includeUnicodeEdgeCases ?? true),
+    includeFootnotes: isSane ? false : (options.features?.includeFootnotes ?? true),
+    includeScholarlyApparatus: isSane ? false : (options.features?.includeScholarlyApparatus ?? true),
+    includeEmbeddedPlates: isSane ? false : (options.features?.includeEmbeddedPlates ?? true),
     includeRunningHeaders: options.features?.includeRunningHeaders ?? true,
     includeDropCaps: options.features?.includeDropCaps ?? true,
     formats: formatsSelection,
   };
 
-  const doc = buildManuscript(config, options.plates ?? []);
-  const producerOptions: ProducerEmitOptions = {
-    producer: options.producer ?? 'reference',
-    traps: options.traps ?? [],
-    ...(options.legacyFont ? { legacyFont: options.legacyFont } : {}),
-  };
+  const doc = isSane
+    ? buildSaneManuscript(config)
+    : buildManuscript(config, options.plates ?? []);
+  const producerOptions: ProducerEmitOptions = isSane
+    ? { producer: 'reference', traps: [] }
+    : {
+        producer: options.producer ?? 'reference',
+        traps: options.traps ?? [],
+        ...(options.legacyFont ? { legacyFont: options.legacyFont } : {}),
+      };
   const producerCtx = resolveProducerContext(producerOptions, doc.metadata.languageCode);
   const producerSuffix =
     producerCtx.producer === 'reference' && producerCtx.explicitTraps.length === 0
       ? ''
       : `-${producerCtx.producer}`;
-  const slug = `vol${volumeNumber}-${options.language}${producerSuffix}-${size}-seed${seed}`;
+  const slug = isSane
+    ? `vol${volumeNumber}-${options.language}-sane-${size}-seed${seed}`
+    : `vol${volumeNumber}-${options.language}${producerSuffix}-${size}-seed${seed}`;
   const baseName = `book-${options.language}`;
 
   const artifacts: EmittedArtifact[] = [];

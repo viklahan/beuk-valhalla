@@ -125,6 +125,8 @@ export const ALL_MANUSCRIPT_LANGUAGES: readonly ManuscriptLanguage[] = [
 
 export type CorpusSize = 'small' | 'full';
 
+export type CorpusMode = 'stress' | 'sane';
+
 export type TextDirection = 'ltr' | 'rtl';
 
 export type FootnoteDensityMode = 'standard' | 'stress1000';
@@ -183,6 +185,7 @@ export interface BundleFormatSelection {
 
 export interface StressTestConfig {
   language: ManuscriptLanguage;
+  mode?: CorpusMode; // 'stress' (default torture/trap mode) | 'sane' (clean literary story, zero traps)
   size?: CorpusSize; // 'small' (3,000-5,000 words) | 'full' (~55,000+ words, default 'full')
   seed?: number; // Deterministic PRNG seed (default 42)
   volumeNumber: SeriesVolumeNumber;
@@ -440,6 +443,7 @@ export interface BookMetadata {
   publishedDate: string;
   seed?: number;
   size?: CorpusSize;
+  mode?: CorpusMode;
 }
 
 export interface DocumentStats {

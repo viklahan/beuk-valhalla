@@ -15,6 +15,7 @@ import type {
 } from './engine/producers/types';
 import { useTheme } from './theme';
 import type {
+  CorpusMode,
   CorpusSize,
   ExportFormatId,
   ManuscriptLanguage,
@@ -65,6 +66,7 @@ export default function App() {
   const [legacyFontCatalog, setLegacyFontCatalog] = useState<LegacyFontCatalogEntry[]>([]);
   const [search, setSearch] = useState('');
   const [selectedLangs, setSelectedLangs] = useState<ManuscriptLanguage[]>(['en', 'ar', 'hi', 'ja']);
+  const [mode, setMode] = useState<CorpusMode>('stress');
   const [producer, setProducer] = useState<ProducerId>('reference');
   const [selectedTraps, setSelectedTraps] = useState<TrapId[]>([]);
   const [legacyFontFamily, setLegacyFontFamily] = useState<LegacyFontFamily>('shreelipi');
@@ -97,7 +99,21 @@ export default function App() {
   const [isGenerating, setIsGenerating] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
   const [downloadProgress, setDownloadProgress] = useState<string | null>(null);
+  const [readyBundle, setReadyBundle] = useState<{
+    href: string;
+    filename: string;
+    byteLength: number;
+    isBlob: boolean;
+  } | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (readyBundle?.isBlob) {
+        URL.revokeObjectURL(readyBundle.href);
+      }
+    };
+  }, [readyBundle]);
   const [books, setBooks] = useState<GeneratedBookEntry[]>([]);
   const [activeBookIdx, setActiveBookIdx] = useState(0);
   const [activeTab, setActiveTab] = useState<'overview' | 'structure' | 'sections' | 'limitations' | 'json'>('overview');
@@ -167,8 +183,9 @@ export default function App() {
     [producerProfiles, producer]
   );
 
-  const isSeededMoleActive = selectedTraps.includes('seeded-mole');
-  const isLegacyFontActive = selectedTraps.includes('legacy-font-encoding');
+  const isSaneMode = mode === 'sane';
+  const isSeededMoleActive = !isSaneMode && selectedTraps.includes('seeded-mole');
+  const isLegacyFontActive = !isSaneMode && selectedTraps.includes('legacy-font-encoding');
 
   const activeLegacyFontEntry = useMemo(
     () =>
@@ -181,18 +198,22 @@ export default function App() {
 
   const cliCommand = useMemo(() => {
     const langArg = selectedLangs.length === 58 ? 'all' : selectedLangs.join(',') || 'en';
+    const fmtArg =
+      selectedFormats.length === ALL_FORMATS.length
+        ? ''
+        : ` --formats ${selectedFormats.join(',')}`;
+    if (isSaneMode) {
+      return `npx valhalla generate --lang ${langArg} --mode sane --size ${size} --seed ${seed}${fmtArg} --out ./corpus`;
+    }
     const prodArg = producer !== 'reference' ? ` --producer ${producer}` : '';
     const trapArg = selectedTraps.length > 0 ? ` --trap ${selectedTraps.join(',')}` : '';
     const legacyArg = isLegacyFontActive
       ? ` --legacy-font-family ${legacyFontFamily} --legacy-font-version ${legacyFontVersion} --legacy-font-name ${legacyFontName} --legacy-font-lang ${legacyFontLanguage}`
       : '';
-    const fmtArg =
-      selectedFormats.length === ALL_FORMATS.length
-        ? ''
-        : ` --formats ${selectedFormats.join(',')}`;
     const volArg = volumeNumber !== 1 ? ` --volume ${volumeNumber}` : '';
     return `npx valhalla generate --lang ${langArg}${prodArg}${trapArg}${legacyArg} --size ${size} --seed ${seed}${volArg}${fmtArg} --out ./corpus`;
   }, [
+    isSaneMode,
     selectedLangs,
     producer,
     selectedTraps,
@@ -259,8 +280,9 @@ export default function App() {
 
   const buildPayload = (responseType: 'json' | 'zip' | 'zip-staged') => ({
     languages: selectedLangs,
-    producer,
-    ...(selectedTraps.length > 0 ? { traps: selectedTraps } : {}),
+    mode,
+    producer: isSaneMode ? ('reference' as ProducerId) : producer,
+    ...(!isSaneMode && selectedTraps.length > 0 ? { traps: selectedTraps } : {}),
     ...(isLegacyFontActive
       ? {
           legacyFont: {
@@ -275,7 +297,12 @@ export default function App() {
     seed: Number.isFinite(seed) ? Math.trunc(seed) : 42,
     volumeNumber,
     formats: selectedFormats,
-    features,
+    features: isSaneMode
+      ? {
+          includeRunningHeaders: features.includeRunningHeaders,
+          includeDropCaps: features.includeDropCaps,
+        }
+      : features,
     responseType,
   });
 
@@ -311,6 +338,16 @@ export default function App() {
     }
   };
 
+  const triggerBrowserDownload = (href: string, filename: string) => {
+    const a = document.createElement('a');
+    a.href = href;
+    a.download = filename;
+    a.rel = 'noopener';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  };
+
   const handleDownloadZip = async () => {
     if (selectedLangs.length === 0 || selectedFormats.length === 0) {
       setErrorMsg('Select at least one language and one format.');
@@ -318,6 +355,7 @@ export default function App() {
     }
 
     setErrorMsg(null);
+    setReadyBundle(null);
     setIsDownloading(true);
     setDownloadProgress('Packaging Deterministic ZIP…');
     try {
@@ -339,16 +377,24 @@ export default function App() {
 
       const totalBytes = staged.byteLength;
       const chunkSize = staged.chunkSize && staged.chunkSize > 0 ? staged.chunkSize : 8 * 1024 * 1024;
-      let blob: Blob;
+      const directDownloadLimit = 24 * 1024 * 1024;
+      const label = selectedLangs.length === 1 ? selectedLangs[0] : `${selectedLangs.length}langs`;
+      const filename =
+        staged.filename ||
+        (isSaneMode
+          ? `valhalla-${label}-sane-${size}-seed${seed}.zip`
+          : `valhalla-vol${volumeNumber}-${label}-${producer}-${size}-seed${seed}.zip`);
 
-      if (totalBytes <= chunkSize) {
-        setDownloadProgress(`Downloading ${formatBytes(totalBytes)}…`);
-        const fileRes = await fetch(staged.downloadUrl);
-        if (!fileRes.ok) {
-          const errBody = await fileRes.json().catch(() => ({}));
-          throw new Error(errBody.error || `HTTP ${fileRes.status}`);
-        }
-        blob = await fileRes.blob();
+      if (totalBytes <= directDownloadLimit) {
+        // Direct native HTTP attachment download (Content-Disposition: attachment) — works reliably
+        // in sandboxed preview iframes without JS heap copies or blob URL revocation races.
+        setReadyBundle({
+          href: staged.downloadUrl,
+          filename,
+          byteLength: totalBytes,
+          isBlob: false,
+        });
+        triggerBrowserDownload(staged.downloadUrl, filename);
       } else {
         const parts: ArrayBuffer[] = [];
         let offset = 0;
@@ -368,20 +414,16 @@ export default function App() {
           parts.push(buf);
           offset = end + 1;
         }
-        blob = new Blob(parts, { type: 'application/zip' });
+        const blob = new Blob(parts, { type: 'application/zip' });
+        const blobUrl = URL.createObjectURL(blob);
+        setReadyBundle({
+          href: blobUrl,
+          filename,
+          byteLength: totalBytes,
+          isBlob: true,
+        });
+        triggerBrowserDownload(blobUrl, filename);
       }
-
-      const label = selectedLangs.length === 1 ? selectedLangs[0] : `${selectedLangs.length}langs`;
-      const filename =
-        staged.filename || `valhalla-vol${volumeNumber}-${label}-${producer}-${size}-seed${seed}.zip`;
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      setTimeout(() => URL.revokeObjectURL(url), 4000);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : String(err));
     } finally {
@@ -495,6 +537,39 @@ export default function App() {
           <h2 className="vh-section-title">1. Corpus Configuration</h2>
 
           <div className="vh-field">
+            <label className="vh-label">Generation Mode</label>
+            <div className="vh-seg">
+              <button
+                type="button"
+                className={!isSaneMode ? 'active' : ''}
+                onClick={() => {
+                  setMode('stress');
+                  setReadyBundle(null);
+                }}
+              >
+                Stress Test
+              </button>
+              <button
+                type="button"
+                className={isSaneMode ? 'active' : ''}
+                onClick={() => {
+                  setMode('sane');
+                  setReadyBundle(null);
+                }}
+              >
+                Sane Story
+              </button>
+            </div>
+            {isSaneMode && (
+              <div className="vh-notice" style={{ marginTop: 8, padding: '8px 10px', fontSize: 12 }}>
+                Clean literary story in each selected language — original characters, dialogue, and
+                plot arc, headers &amp; footers preserved, zero seeded bugs, traps, or stress-test
+                artifacts.
+              </div>
+            )}
+          </div>
+
+          <div className="vh-field">
             <label className="vh-label">
               Languages ({selectedLangs.length} selected of {languages.length || 58})
             </label>
@@ -576,38 +651,40 @@ export default function App() {
             </div>
           </div>
 
-          <div className="vh-field">
-            <label className="vh-label" htmlFor="vh-producer">
-              Producer Profile (Wild Dialect)
-            </label>
-            <select
-              id="vh-producer"
-              className="vh-select"
-              value={producer}
-              onChange={(e) => setProducer(e.target.value as ProducerId)}
-            >
-              {producerProfiles.length > 0 ? (
-                producerProfiles.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.id} — {p.label}
-                  </option>
-                ))
-              ) : (
-                <>
-                  <option value="reference">reference — Valhalla Reference (v1.1.0 Baseline)</option>
-                  <option value="pages-observed">pages-observed — Observed 2026-12-08 DOCX</option>
-                </>
+          {!isSaneMode && (
+            <div className="vh-field">
+              <label className="vh-label" htmlFor="vh-producer">
+                Producer Profile (Wild Dialect)
+              </label>
+              <select
+                id="vh-producer"
+                className="vh-select"
+                value={producer}
+                onChange={(e) => setProducer(e.target.value as ProducerId)}
+              >
+                {producerProfiles.length > 0 ? (
+                  producerProfiles.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.id} — {p.label}
+                    </option>
+                  ))
+                ) : (
+                  <>
+                    <option value="reference">reference — Valhalla Reference (v1.1.0 Baseline)</option>
+                    <option value="pages-observed">pages-observed — Observed 2026-12-08 DOCX</option>
+                  </>
+                )}
+              </select>
+              {activeProducerProfile && (
+                <div className="vh-muted" style={{ fontSize: 12, marginTop: 6 }}>
+                  <span className="vh-mono">[{activeProducerProfile.verifiedStatus}]</span>{' '}
+                  {activeProducerProfile.summary}
+                </div>
               )}
-            </select>
-            {activeProducerProfile && (
-              <div className="vh-muted" style={{ fontSize: 12, marginTop: 6 }}>
-                <span className="vh-mono">[{activeProducerProfile.verifiedStatus}]</span>{' '}
-                {activeProducerProfile.summary}
-              </div>
-            )}
-          </div>
+            </div>
+          )}
 
-          {trapDefs.length > 0 && (
+          {!isSaneMode && trapDefs.length > 0 && (
             <div className="vh-field">
               <label className="vh-label">
                 Structural Traps ({selectedTraps.length} active)
@@ -747,21 +824,35 @@ export default function App() {
               <button
                 type="button"
                 className={size === 'small' ? 'active' : ''}
-                onClick={() => setSize('small')}
+                onClick={() => {
+                  setSize('small');
+                  setReadyBundle(null);
+                }}
               >
-                {isSeededMoleActive ? 'small (~52.5k verbatim)' : 'small (3k–5k words)'}
+                {isSaneMode
+                  ? 'small (~4.5k words · 6 ch)'
+                  : isSeededMoleActive
+                    ? 'small (~52.5k verbatim)'
+                    : 'small (3k–5k words)'}
               </button>
               <button
                 type="button"
                 className={size === 'full' ? 'active' : ''}
-                onClick={() => setSize('full')}
+                onClick={() => {
+                  setSize('full');
+                  setReadyBundle(null);
+                }}
               >
-                {isSeededMoleActive ? 'full (~120k expanded)' : 'full (~55k words)'}
+                {isSaneMode
+                  ? 'full (~52k words · 12 ch)'
+                  : isSeededMoleActive
+                    ? 'full (~120k expanded)'
+                    : 'full (~55k words)'}
               </button>
             </div>
           </div>
 
-          <div className="vh-field vh-grid-2">
+          <div className={`vh-field${isSaneMode ? '' : ' vh-grid-2'}`}>
             <div>
               <label className="vh-label" htmlFor="vh-seed">
                 Seed
@@ -774,21 +865,23 @@ export default function App() {
                 onChange={(e) => setSeed(Number(e.target.value))}
               />
             </div>
-            <div>
-              <label className="vh-label" htmlFor="vh-volume">
-                Canon Volume
-              </label>
-              <select
-                id="vh-volume"
-                className="vh-select"
-                value={volumeNumber}
-                onChange={(e) => setVolumeNumber(Number(e.target.value) as SeriesVolumeNumber)}
-              >
-                <option value={1}>Volume I (Oct–Nov 1962)</option>
-                <option value={2}>Volume II (Nov–Dec 1962)</option>
-                <option value={3}>Volume III (Jan–Feb 1963)</option>
-              </select>
-            </div>
+            {!isSaneMode && (
+              <div>
+                <label className="vh-label" htmlFor="vh-volume">
+                  Canon Volume
+                </label>
+                <select
+                  id="vh-volume"
+                  className="vh-select"
+                  value={volumeNumber}
+                  onChange={(e) => setVolumeNumber(Number(e.target.value) as SeriesVolumeNumber)}
+                >
+                  <option value={1}>Volume I (Oct–Nov 1962)</option>
+                  <option value={2}>Volume II (Nov–Dec 1962)</option>
+                  <option value={3}>Volume III (Jan–Feb 1963)</option>
+                </select>
+              </div>
+            )}
           </div>
 
           <div className="vh-field">
@@ -810,18 +903,26 @@ export default function App() {
           </div>
 
           <div className="vh-field">
-            <label className="vh-label">Manuscript Features</label>
+            <label className="vh-label">
+              {isSaneMode ? 'Book Layout Options' : 'Manuscript Features'}
+            </label>
             <div className="vh-grid-2">
-              {[
-                ['includeFootnotes', 'Footnotes'],
-                ['includeNestedTables', 'Nested tables'],
-                ['includeDeepBullets', 'Custom-mark lists'],
-                ['includeEmbeddedPlates', 'Archival plate(s)'],
-                ['includeScholarlyApparatus', 'Display equations'],
-                ['includeUnicodeEdgeCases', 'Bidi & NFC/NFD'],
-                ['includeDropCaps', 'Drop caps'],
-                ['includeRunningHeaders', 'Running headers'],
-              ].map(([key, label]) => (
+              {(isSaneMode
+                ? [
+                    ['includeRunningHeaders', 'Running headers & footers'],
+                    ['includeDropCaps', 'Drop caps'],
+                  ]
+                : [
+                    ['includeFootnotes', 'Footnotes'],
+                    ['includeNestedTables', 'Nested tables'],
+                    ['includeDeepBullets', 'Custom-mark lists'],
+                    ['includeEmbeddedPlates', 'Archival plate(s)'],
+                    ['includeScholarlyApparatus', 'Display equations'],
+                    ['includeUnicodeEdgeCases', 'Bidi & NFC/NFD'],
+                    ['includeDropCaps', 'Drop caps'],
+                    ['includeRunningHeaders', 'Running headers'],
+                  ]
+              ).map(([key, label]) => (
                 <label key={key} className="vh-check-item">
                   <input
                     type="checkbox"
@@ -859,6 +960,31 @@ export default function App() {
                 : 'Download Deterministic Bundle (.zip)'}
             </button>
           </div>
+
+          {errorMsg && (
+            <div className="vh-notice err" style={{ marginTop: 10 }}>
+              {errorMsg}
+            </div>
+          )}
+
+          {readyBundle && (
+            <div className="vh-notice ok" style={{ marginTop: 10 }}>
+              <div style={{ marginBottom: 6 }}>
+                <strong>Bundle ready</strong> ({formatBytes(readyBundle.byteLength)}):{' '}
+                <span className="vh-mono" style={{ wordBreak: 'break-all' }}>
+                  {readyBundle.filename}
+                </span>
+              </div>
+              <a
+                className="vh-btn vh-btn-primary vh-btn-sm"
+                href={readyBundle.href}
+                download={readyBundle.filename}
+                style={{ display: 'inline-block', textDecoration: 'none' }}
+              >
+                Save ZIP ({formatBytes(readyBundle.byteLength)})
+              </a>
+            </div>
+          )}
 
           <div className="vh-cli-box">
             <div className="vh-muted" style={{ marginBottom: 3 }}>
@@ -911,6 +1037,18 @@ export default function App() {
                   </h2>
                   <div className="vh-muted" style={{ fontSize: 12.5 }}>
                     <span className="vh-mono">{activeBook.manifestId}</span> ·{' '}
+                    {activeBook.manifest.mode === 'sane' && (
+                      <>
+                        mode=<span className="vh-mono">sane</span>
+                        {activeBook.manifest.storySource && (
+                          <>
+                            {' '}
+                            (<span className="vh-mono">{activeBook.manifest.storySource}</span>)
+                          </>
+                        )}{' '}
+                        ·{' '}
+                      </>
+                    )}
                     producer=<span className="vh-mono">{activeBook.manifest.producer}</span> ·{' '}
                     {activeBook.manifest.bcp47} ({activeBook.manifest.direction.toUpperCase()}) ·
                     seed={activeBook.manifest.seed} · size={activeBook.manifest.size} ·{' '}

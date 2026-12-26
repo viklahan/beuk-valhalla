@@ -36,6 +36,7 @@ import {
 import { getScriptStressSpecimen } from '../engine/scriptSpecimens';
 import {
   ALL_MANUSCRIPT_LANGUAGES,
+  type CorpusMode,
   type CorpusSize,
   type ExportFormatId,
   type ManuscriptLanguage,
@@ -66,6 +67,7 @@ Usage:
 
 Options for generate:
   --lang <list>                Comma-separated language codes (e.g. ar,hi,ja) or "all" (required)
+  --mode <mode>                Generation mode: "stress" (default) or "sane" (clean literary story, zero traps)
   --producer <list>            Comma-separated producer profiles or "all" (default: reference; alias: pages)
   --trap <list>                Comma-separated structural traps to combine with the producer profile(s)
   --legacy-font-family <id>    Legacy font family for legacy-font-encoding trap (default: shreelipi)
@@ -89,6 +91,7 @@ Examples:
   npx valhalla list-languages
   npx valhalla list-producers
   npx valhalla list-traps
+  npx valhalla generate --lang en,mr --mode sane --size small --out ./corpus
   npx valhalla generate --lang en --size small --producer pages-observed --out ./corpus
   npx valhalla generate --lang en,mr --size small --producer reference,pages-observed --out ./corpus
   npx valhalla generate --lang en --size small --producer word-win --trap toc-field-not-updated,backslash-in-title --out ./corpus
@@ -241,13 +244,24 @@ async function handleGenerate(flags: Record<string, string | boolean>): Promise<
           return code as ManuscriptLanguage;
         });
 
+  const rawMode =
+    typeof flags.mode === 'string' && flags.mode.trim().length > 0
+      ? flags.mode.trim().toLowerCase()
+      : 'stress';
+  if (rawMode !== 'stress' && rawMode !== 'sane') {
+    throw new Error(`Invalid --mode "${rawMode}". Expected "stress" or "sane".`);
+  }
+  const mode: CorpusMode = rawMode;
+  const isSane = mode === 'sane';
+
   const rawProducer =
     typeof flags.producer === 'string' && flags.producer.trim().length > 0
       ? flags.producer.trim()
       : 'reference';
 
-  const producers: ProducerId[] =
-    rawProducer.toLowerCase() === 'all'
+  const producers: ProducerId[] = isSane
+    ? ['reference']
+    : rawProducer.toLowerCase() === 'all'
       ? [...ALL_PRODUCER_IDS]
       : Array.from(
           new Set(
@@ -260,15 +274,17 @@ async function handleGenerate(flags: Record<string, string | boolean>): Promise<
         );
 
   const rawTraps = typeof flags.trap === 'string' ? flags.trap.trim() : '';
-  const traps: TrapId[] = rawTraps
-    ? normalizeTraps(
-        rawTraps
-          .split(',')
-          .map((s) => s.trim())
-          .filter(Boolean)
-          .map((s) => resolveTrapId(s))
-      )
-    : [];
+  const traps: TrapId[] = isSane
+    ? []
+    : rawTraps
+      ? normalizeTraps(
+          rawTraps
+            .split(',')
+            .map((s) => s.trim())
+            .filter(Boolean)
+            .map((s) => resolveTrapId(s))
+        )
+      : [];
 
   let legacyFont: LegacyFontEncodingOptions | undefined;
   const rawLfFamily =
@@ -351,17 +367,17 @@ async function handleGenerate(flags: Record<string, string | boolean>): Promise<
   const outDir = path.resolve(typeof flags.out === 'string' ? flags.out : './corpus');
   fs.mkdirSync(outDir, { recursive: true });
 
-  const includePlates = flags['no-plates'] !== true;
+  const includePlates = !isSane && flags['no-plates'] !== true;
   const plates = includePlates ? loadNodePlates(size) : [];
 
   const features = {
     includeEmbeddedPlates: includePlates,
-    includeFootnotes: flags['no-footnotes'] !== true,
-    includeNestedTables: flags['no-nested-tables'] !== true,
-    includeDeepBullets: flags['no-lists'] !== true,
-    includeScholarlyApparatus: flags['no-equations'] !== true,
+    includeFootnotes: !isSane && flags['no-footnotes'] !== true,
+    includeNestedTables: !isSane && flags['no-nested-tables'] !== true,
+    includeDeepBullets: !isSane && flags['no-lists'] !== true,
+    includeScholarlyApparatus: !isSane && flags['no-equations'] !== true,
     includeDropCaps: flags['no-drop-caps'] !== true,
-    includeUnicodeEdgeCases: true,
+    includeUnicodeEdgeCases: !isSane,
     includeRunningHeaders: true,
   };
 
@@ -373,18 +389,19 @@ async function handleGenerate(flags: Record<string, string | boolean>): Promise<
     for (const producer of producers) {
       const book = await generateCorpusBook({
         language: lang,
+        mode,
         size,
         seed,
         volumeNumber,
         producer,
         traps,
-        legacyFont,
+        legacyFont: isSane ? undefined : legacyFont,
         formats,
         features,
         plates,
       });
 
-      const bookDirRel = `${lang}/${producer}`;
+      const bookDirRel = isSane ? `${lang}/sane` : `${lang}/${producer}`;
       for (const art of book.artifacts) {
         const relPosix = `${bookDirRel}/${art.filename}`;
         const targetPath = assertSafeChildPath(outDir, relPosix);
@@ -395,8 +412,9 @@ async function handleGenerate(flags: Record<string, string | boolean>): Promise<
 
       grandTotalBytes += book.totalBytes;
       bookCount += 1;
+      const modeTag = isSane ? 'mode=sane   ' : `producer=${producer.padEnd(18)}`;
       console.log(
-        `[valhalla] ${lang.padEnd(6)} producer=${producer.padEnd(18)} size=${size.padEnd(5)} seed=${seed} words=${String(book.manifest.totals.words).padEnd(6)} chapters=${String(book.manifest.expectedChapterCount).padEnd(3)} bytes=${book.totalBytes}`
+        `[valhalla] ${lang.padEnd(6)} ${modeTag} size=${size.padEnd(5)} seed=${seed} words=${String(book.manifest.totals.words).padEnd(6)} chapters=${String(book.manifest.expectedChapterCount).padEnd(3)} bytes=${book.totalBytes}`
       );
     }
   }

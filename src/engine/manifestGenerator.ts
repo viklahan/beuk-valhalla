@@ -1,5 +1,6 @@
 import type {
   ContentBlock,
+  CorpusMode,
   CorpusSize,
   ExportFormatId,
   InlineRun,
@@ -13,6 +14,7 @@ import type {
 } from '../types/manuscript';
 import { GENERATOR_VERSION, MANIFEST_SCHEMA_VERSION, sha256Hex } from './determinism';
 import { getLanguageOption } from './languagePacks';
+import { isHandcraftedSaneLanguage } from './saneStoryBuilder';
 import {
   computeManifestStructure,
   parseSeededMole,
@@ -157,6 +159,8 @@ export interface ManifestEmittedFile {
 export interface BookManifest {
   schemaVersion: string;
   generatorVersion: string;
+  mode?: CorpusMode;
+  storySource?: 'handcrafted' | 'language-pack';
   producer: ProducerId;
   traps: TrapId[];
   legacyFontEncoding?: ManifestLegacyFontEncoding;
@@ -772,9 +776,19 @@ export function generateBookManifest(
       })()
     : undefined;
 
+  const isSaneMode = doc.config.mode === 'sane' || doc.metadata.mode === 'sane';
+
   return {
     schemaVersion: MANIFEST_SCHEMA_VERSION,
     generatorVersion: GENERATOR_VERSION,
+    ...(isSaneMode
+      ? {
+          mode: 'sane' as const,
+          storySource: isHandcraftedSaneLanguage(lang)
+            ? ('handcrafted' as const)
+            : ('language-pack' as const),
+        }
+      : {}),
     producer: structure.producer,
     traps: structure.traps,
     ...(legacyFontMeta ? { legacyFontEncoding: legacyFontMeta } : {}),

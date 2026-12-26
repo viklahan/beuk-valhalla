@@ -43,6 +43,7 @@ import {
 } from '../engine/seriesData';
 import {
   ALL_MANUSCRIPT_LANGUAGES,
+  type CorpusMode,
   type CorpusSize,
   type ExportFormatId,
   type ManuscriptLanguage,
@@ -52,12 +53,13 @@ import {
 const EUROPEAN_SET = new Set<string>(ALL_EUROPEAN_LANGUAGES);
 const INDIAN_SET = new Set<string>(ALL_INDIAN_SCHEDULED_LANGUAGES);
 const MAX_CACHED_MANIFESTS = 32;
-const MAX_STAGED_BUNDLES = 4;
-const STAGED_BUNDLE_TTL_MS = 10 * 60 * 1000;
+const MAX_STAGED_BUNDLES = 12;
+const STAGED_BUNDLE_TTL_MS = 30 * 60 * 1000;
 const STAGED_CHUNK_BYTES = 8 * 1024 * 1024; // 8 MiB per ranged chunk (well under 32 MiB proxy caps)
 
 interface StagedBundleEntry {
   filePath: string;
+  metaPath: string;
   filename: string;
   byteLength: number;
   manifestIds: string[];
@@ -66,6 +68,7 @@ interface StagedBundleEntry {
 
 const LanguageEnum = z.enum(ALL_MANUSCRIPT_LANGUAGES as [ManuscriptLanguage, ...ManuscriptLanguage[]]);
 const FormatEnum = z.enum(ALL_EXPORT_FORMATS as [ExportFormatId, ...ExportFormatId[]]);
+const ModeEnum = z.enum(['stress', 'sane']);
 const SizeEnum = z.enum(['small', 'full']);
 const VolumeSchema = z.union([z.literal(1), z.literal(2), z.literal(3)]);
 const TrapEnum = z.enum([...ALL_TRAP_IDS] as [TrapId, ...TrapId[]]);
@@ -91,6 +94,7 @@ const ExportRequestSchema = z
   .object({
     language: LanguageEnum.optional(),
     languages: z.array(LanguageEnum).min(1).max(58).optional(),
+    mode: ModeEnum.default('stress'),
     producer: ProducerInputSchema.optional(),
     producers: z.array(ProducerInputSchema).min(1).max(ALL_PRODUCER_IDS.length).optional(),
     traps: z.array(TrapEnum).max(ALL_TRAP_IDS.length).optional(),
@@ -173,7 +177,7 @@ function buildOpenApiSpec() {
       },
       '/api/v1/manuscript/export': {
         post: {
-          summary: 'Generate deterministic test book(s) across selected formats, producer profiles, and traps, returning manifest(s), direct ZIP, or staged ranged ZIP handle',
+          summary: 'Generate deterministic test book(s) in stress or sane story mode across selected formats, producer profiles, and traps, returning manifest(s), direct ZIP, or staged ranged ZIP handle',
           responses: {
             '200': { description: 'Generated corpus JSON with manifests, application/zip archive, or staged bundle metadata' },
             '400': { description: 'Invalid request parameters' },
@@ -257,6 +261,7 @@ export function createApp(): Express {
       if (entry.expiresAt <= now) {
         stagedBundles.delete(token);
         unlinkQuietly(entry.filePath);
+        unlinkQuietly(entry.metaPath);
       }
     }
     while (stagedBundles.size > MAX_STAGED_BUNDLES) {
@@ -264,7 +269,48 @@ export function createApp(): Express {
       if (!oldestToken) break;
       const oldest = stagedBundles.get(oldestToken);
       stagedBundles.delete(oldestToken);
-      if (oldest) unlinkQuietly(oldest.filePath);
+      if (oldest) {
+        unlinkQuietly(oldest.filePath);
+        unlinkQuietly(oldest.metaPath);
+      }
+    }
+  };
+
+  const loadStagedBundleFromDisk = (token: string): StagedBundleEntry | null => {
+    const filePath = path.join(os.tmpdir(), `valhalla-bundle-${token}.zip`);
+    const metaPath = path.join(os.tmpdir(), `valhalla-bundle-${token}.json`);
+    if (!fs.existsSync(filePath) || !fs.existsSync(metaPath)) return null;
+    try {
+      const parsed = JSON.parse(fs.readFileSync(metaPath, 'utf8')) as {
+        filename?: unknown;
+        byteLength?: unknown;
+        manifestIds?: unknown;
+        expiresAt?: unknown;
+      };
+      const stat = fs.statSync(filePath);
+      const expiresAt = typeof parsed.expiresAt === 'number' ? parsed.expiresAt : 0;
+      if (expiresAt <= Date.now()) {
+        unlinkQuietly(filePath);
+        unlinkQuietly(metaPath);
+        return null;
+      }
+      const entry: StagedBundleEntry = {
+        filePath,
+        metaPath,
+        filename:
+          typeof parsed.filename === 'string' && parsed.filename.length > 0
+            ? parsed.filename
+            : `valhalla-bundle-${token}.zip`,
+        byteLength: stat.size,
+        manifestIds: Array.isArray(parsed.manifestIds)
+          ? parsed.manifestIds.filter((id): id is string => typeof id === 'string')
+          : [],
+        expiresAt,
+      };
+      stagedBundles.set(token, entry);
+      return entry;
+    } catch {
+      return null;
     }
   };
 
@@ -275,14 +321,28 @@ export function createApp(): Express {
   ): { token: string; entry: StagedBundleEntry } => {
     pruneStagedBundles();
     const token = crypto.randomBytes(16).toString('hex');
+    const safeFilename = filename.replace(/[^A-Za-z0-9._-]/g, '_');
     const filePath = path.join(os.tmpdir(), `valhalla-bundle-${token}.zip`);
+    const metaPath = path.join(os.tmpdir(), `valhalla-bundle-${token}.json`);
+    const expiresAt = Date.now() + STAGED_BUNDLE_TTL_MS;
     fs.writeFileSync(filePath, zipBytes);
+    fs.writeFileSync(
+      metaPath,
+      JSON.stringify({
+        filename: safeFilename,
+        byteLength: zipBytes.byteLength,
+        manifestIds,
+        expiresAt,
+      }),
+      'utf8'
+    );
     const entry: StagedBundleEntry = {
       filePath,
-      filename,
+      metaPath,
+      filename: safeFilename,
       byteLength: zipBytes.byteLength,
       manifestIds,
-      expiresAt: Date.now() + STAGED_BUNDLE_TTL_MS,
+      expiresAt,
     };
     stagedBundles.set(token, entry);
     pruneStagedBundles();
@@ -375,15 +435,19 @@ export function createApp(): Express {
       }
 
       const data = parsed.data;
+      const mode: CorpusMode = data.mode;
+      const isSane = mode === 'sane';
       const targetLanguages: ManuscriptLanguage[] = data.languages
         ? Array.from(new Set(data.languages))
         : [data.language ?? 'en'];
-      const targetProducers: ProducerId[] = data.producers
-        ? Array.from(new Set(data.producers))
-        : [data.producer ?? 'reference'];
-      const targetTraps: TrapId[] = normalizeTraps(data.traps);
+      const targetProducers: ProducerId[] = isSane
+        ? ['reference']
+        : data.producers
+          ? Array.from(new Set(data.producers))
+          : [data.producer ?? 'reference'];
+      const targetTraps: TrapId[] = isSane ? [] : normalizeTraps(data.traps);
 
-      const includePlates = data.features?.includeEmbeddedPlates ?? true;
+      const includePlates = !isSane && (data.features?.includeEmbeddedPlates ?? true);
       const plates = includePlates ? loadNodePlates(data.size as CorpusSize) : [];
 
       const wantsZip = data.responseType === 'zip' || data.responseType === 'zip-staged';
@@ -400,12 +464,13 @@ export function createApp(): Express {
         for (const producer of targetProducers) {
           const book = await generateCorpusBook({
             language: lang,
+            mode,
             size: data.size as CorpusSize,
             seed: data.seed,
             volumeNumber: data.volumeNumber as SeriesVolumeNumber,
             producer,
             traps: targetTraps,
-            legacyFont: data.legacyFont,
+            legacyFont: isSane ? undefined : data.legacyFont,
             formats: data.formats,
             features: data.features,
             plates,
@@ -440,7 +505,9 @@ export function createApp(): Express {
           targetLanguages.length === 1 ? targetLanguages[0] : `${targetLanguages.length}langs`;
         const prodLabel =
           targetProducers.length === 1 ? targetProducers[0] : `${targetProducers.length}producers`;
-        const zipName = `valhalla-vol${data.volumeNumber}-${langLabel}-${prodLabel}-${data.size}-seed${data.seed}.zip`;
+        const zipName = isSane
+          ? `valhalla-${langLabel}-sane-${data.size}-seed${data.seed}.zip`
+          : `valhalla-vol${data.volumeNumber}-${langLabel}-${prodLabel}-${data.size}-seed${data.seed}.zip`;
 
         if (data.responseType === 'zip-staged') {
           const { token, entry } = stageZipBundle(zipBytes, zipName, manifestIds);
@@ -483,7 +550,7 @@ export function createApp(): Express {
         res.status(400).json({ error: 'Invalid bundle token format' });
         return;
       }
-      const entry = stagedBundles.get(token);
+      const entry = stagedBundles.get(token) ?? loadStagedBundleFromDisk(token);
       if (!entry || !fs.existsSync(entry.filePath)) {
         if (entry) stagedBundles.delete(token);
         res.status(404).json({ error: 'Staged bundle not found or expired' });
@@ -491,8 +558,9 @@ export function createApp(): Express {
       }
 
       const total = entry.byteLength;
+      const safeName = entry.filename.replace(/[^A-Za-z0-9._-]/g, '_');
       res.setHeader('Content-Type', 'application/zip');
-      res.setHeader('Content-Disposition', `attachment; filename="${entry.filename}"`);
+      res.setHeader('Content-Disposition', `attachment; filename="${safeName}"`);
       res.setHeader('Accept-Ranges', 'bytes');
       res.setHeader('Cache-Control', 'no-store');
       res.setHeader('X-Accel-Buffering', 'no');
@@ -515,6 +583,10 @@ export function createApp(): Express {
         res.status(206);
         res.setHeader('Content-Range', `bytes ${start}-${end}/${total}`);
         res.setHeader('Content-Length', String(end - start + 1));
+        if (req.method === 'HEAD') {
+          res.end();
+          return;
+        }
         const stream = fs.createReadStream(entry.filePath, { start, end });
         stream.on('error', next);
         stream.pipe(res);
@@ -523,6 +595,10 @@ export function createApp(): Express {
 
       res.status(200);
       res.setHeader('Content-Length', String(total));
+      if (req.method === 'HEAD') {
+        res.end();
+        return;
+      }
       const stream = fs.createReadStream(entry.filePath);
       stream.on('error', next);
       stream.pipe(res);
